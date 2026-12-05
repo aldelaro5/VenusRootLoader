@@ -42,16 +42,16 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 animIdLeaf);
 
             string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
-            if (!_serializedAssetsManager.ResourcesAssetsByPath.TryGetValue(
+            if (!_serializedAssetsManager.ResourcesPathIdByResourcesPath.TryGetValue(
                     controllerResourcesPath,
-                    out AssetPPtr controllerPPtr))
+                    out long controllerPathId))
             {
                 continue;
             }
 
             animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadControllerFromSerialized(
                 _serializedAssetsManager.ResourcesAssetsFileInstance,
-                controllerPPtr.PathId);
+                controllerPathId);
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

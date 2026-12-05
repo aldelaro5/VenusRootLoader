@@ -30,33 +30,35 @@ public closed class EditableAnimationCurve
     internal static EditableAnimationCurve ReadCurveFromSerialized(
         AssetsManager assetsManager,
         AssetsFileInstance globalManagerAssetsFileInstance,
-        AssetTypeValueField curveBinding)
+        AssetTypeValueField curveBinding,
+        Crc32Cache crc32Cache)
     {
-        string path = Crc32Cache.GameObjectPaths[curveBinding["path"].AsUInt];
+        string path = crc32Cache.GameObjectPaths[curveBinding["path"].AsUInt];
         AssetClassID typeId = (AssetClassID)curveBinding["typeID"].AsInt;
         EditableAnimationCurve editableCurve = typeId switch
         {
             AssetClassID.GameObject => new EditableAnimationFieldBoundCurve(
                 path,
-                Crc32Cache.GameObjectFieldsByCrc32[curveBinding["attribute"].AsUInt],
+                crc32Cache.GameObjectFieldsByCrc32[curveBinding["attribute"].AsUInt],
                 FieldCurveBindingType.GameObject),
             AssetClassID.Transform => new EditableAnimationTransformCurve(
                 path,
                 (TransformCurveType)curveBinding["attribute"].AsUInt),
             AssetClassID.MeshCollider => new EditableAnimationFieldBoundCurve(
                 path,
-                Crc32Cache.MeshColliderFieldsByCrc32[curveBinding["attribute"].AsUInt],
+                crc32Cache.MeshColliderFieldsByCrc32[curveBinding["attribute"].AsUInt],
                 FieldCurveBindingType.MeshCollider),
             AssetClassID.MonoBehaviour => EditableAnimationFieldBoundCurve.GetScriptCurve(
                 curveBinding,
                 path,
                 assetsManager,
-                globalManagerAssetsFileInstance),
+                globalManagerAssetsFileInstance,
+                crc32Cache),
             AssetClassID.SpriteRenderer => curveBinding["attribute"].AsUInt == 0
                 ? new EditableAnimationSpriteCurve(path)
                 : new EditableAnimationFieldBoundCurve(
                     path,
-                    Crc32Cache.SpriteRendererFieldsByCrc32[curveBinding["attribute"].AsUInt],
+                    crc32Cache.SpriteRendererFieldsByCrc32[curveBinding["attribute"].AsUInt],
                     FieldCurveBindingType.SpriteRenderer),
             _ => throw new ArgumentOutOfRangeException()
         };

@@ -126,7 +126,8 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         AssetTypeValueField curveBinding,
         string gameObjectPath,
         AssetsManager assetsManager,
-        AssetsFileInstance globalManagerAssetsFileInstance)
+        AssetsFileInstance globalManagerAssetsFileInstance,
+        Crc32Cache crc32Cache)
     {
         AssetPPtr scriptPPtr = AssetPPtr.FromField(curveBinding["script"]);
         AssetFileInfo scriptFile = globalManagerAssetsFileInstance.file.GetAssetInfo(scriptPPtr.PathId);
@@ -135,9 +136,9 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         FieldCurveBindingType curveBindingType = (FieldCurveBindingType)Enum.Parse(typeof(FieldCurveBindingType), name);
         string fieldName = curveBindingType switch
         {
-            FieldCurveBindingType.SpriteBounce => Crc32Cache.SpriteBounceFieldsByCrc32
+            FieldCurveBindingType.SpriteBounce => crc32Cache.SpriteBounceFieldsByCrc32
                 [curveBinding["attribute"].AsUInt],
-            FieldCurveBindingType.MidPos => Crc32Cache.MidPosFieldsByCrc32[curveBinding["attribute"].AsUInt],
+            FieldCurveBindingType.MidPos => crc32Cache.MidPosFieldsByCrc32[curveBinding["attribute"].AsUInt],
             _ => throw new ArgumentOutOfRangeException()
         };
         return new EditableAnimationFieldBoundCurve(gameObjectPath, fieldName, curveBindingType);

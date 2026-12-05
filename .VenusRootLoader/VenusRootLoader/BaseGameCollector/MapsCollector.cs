@@ -6,12 +6,12 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO.Abstractions;
 using System.Text;
 using UnityEngine;
-using VenusRootLoader.Api;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Api.Leaves.MapEntities;
 using VenusRootLoader.Extensions;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
+using VenusRootLoader.Unity;
 using VenusRootLoader.Unity.AssetLoading;
 using VenusRootLoader.Utility;
 
@@ -28,17 +28,11 @@ internal sealed class MapsCollector : IBaseGameCollector
 
     private readonly Dictionary<string, Dictionary<int, string[]>> _mapsDialogues = new();
 
-    private readonly AssetsManager _assetsManager = new();
-    private readonly AssetsFileInstance _resourcesFileInstance;
     private readonly Dictionary<int, AssetTypeValueField> _mapControlBaseFieldsByGameIds;
     private readonly HashSet<int> _mapGameIdsWithHoleHazards;
     private readonly string _assemblyCSharpFileName;
-    private readonly string _gameBundlePath;
-    private readonly string _gameManagedDirectoryPath;
-    private readonly string _classDataTpkPath;
 
-    private readonly GameExecutionContext _gameExecutionContext;
-    private readonly BudLoaderContext _budLoaderContext;
+    private readonly IGameAssetBundleManager _gameAssetBundleManager;
     private readonly IFileSystem _fileSystem;
     private readonly ILogger<MapsCollector> _logger;
     private readonly ILoggerFactory _loggerFactory;
@@ -54,8 +48,7 @@ internal sealed class MapsCollector : IBaseGameCollector
     private readonly IMapEntityTextAssetParser _mapEntityTextAssetParser;
 
     public MapsCollector(
-        GameExecutionContext gameExecutionContext,
-        BudLoaderContext budLoaderContext,
+        IGameAssetBundleManager gameAssetBundleManager,
         IFileSystem fileSystem,
         ILogger<MapsCollector> logger,
         ILoggerFactory loggerFactory,
@@ -70,7 +63,7 @@ internal sealed class MapsCollector : IBaseGameCollector
         ILeavesRegistry<EventLeaf> eventsRegistry,
         IMapEntityTextAssetParser mapEntityTextAssetParser)
     {
-        _budLoaderContext = budLoaderContext;
+        _gameAssetBundleManager = gameAssetBundleManager;
         _fileSystem = fileSystem;
         _logger = logger;
         _loggerFactory = loggerFactory;
@@ -84,7 +77,6 @@ internal sealed class MapsCollector : IBaseGameCollector
         _eventsRegistry = eventsRegistry;
         _mapEntityTextAssetParser = mapEntityTextAssetParser;
         _languageRegistry = languageRegistry;
-        _gameExecutionContext = gameExecutionContext;
 
         foreach (string mapName in _mapNamedIds)
         {
@@ -108,24 +100,6 @@ internal sealed class MapsCollector : IBaseGameCollector
                     RootCollector.ReadTextAssetLines($"{ResourcesPaths.DataMapEntitiesDirectory}/{x}")));
 
         _assemblyCSharpFileName = _fileSystem.Path.GetFileName(typeof(MapControl).Assembly.Location);
-        _gameBundlePath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "data.unity3d");
-        _gameManagedDirectoryPath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "Managed");
-        _classDataTpkPath = _fileSystem.Path.Combine(_budLoaderContext.LoaderPath, "classdata.tpk");
-
-        _assetsManager.UseQuickLookup = true;
-        _assetsManager.UseTemplateFieldCache = true;
-        _assetsManager.UseMonoTemplateFieldCache = true;
-        _assetsManager.UseRefTypeManagerCache = true;
-        _assetsManager.LoadClassPackage(_classDataTpkPath);
-        BundleFileInstance bundleInstance = _assetsManager.LoadBundleFile(_gameBundlePath);
-        _resourcesFileInstance = _assetsManager.LoadAssetsFileFromBundle(bundleInstance, "resources.assets");
-
-        AssetsFileInstance globalManagersFileInstance =
-            _assetsManager.LoadAssetsFileFromBundle(bundleInstance, "globalgamemanagers");
-        AssetsFile globalManagersFile = globalManagersFileInstance.file;
-        _assetsManager.LoadClassDatabaseFromPackage(globalManagersFile.Metadata.UnityVersion);
-        _assetsManager.MonoTempGenerator = new MonoCecilTempGenerator(_gameManagedDirectoryPath);
-
         _mapControlBaseFieldsByGameIds = CollectMapControlBaseFields();
         _mapGameIdsWithHoleHazards = CollectMapGameIdWithHoldHazards();
     }
@@ -133,9 +107,11 @@ internal sealed class MapsCollector : IBaseGameCollector
     private Dictionary<int, AssetTypeValueField> CollectMapControlBaseFields()
     {
         Dictionary<int, AssetTypeValueField> mapControlBaseFieldsByGameId = new();
-        AssetsFile resourcesFile = _resourcesFileInstance.file;
+        AssetsFile resourcesFile = _gameAssetBundleManager.ResourcesAssetsFileInstance.file;
         Dictionary<int, AssetTypeReference> scriptInfos =
-            AssetHelper.GetAssetsFileScriptInfos(_assetsManager, _resourcesFileInstance);
+            AssetHelper.GetAssetsFileScriptInfos(
+                _gameAssetBundleManager.AssetsManager,
+                _gameAssetBundleManager.ResourcesAssetsFileInstance);
         int mapControlScriptIndex = scriptInfos
             .Single(x => x.Value.AsmName == _assemblyCSharpFileName
                          && x.Value.Namespace == ""
@@ -148,15 +124,17 @@ internal sealed class MapsCollector : IBaseGameCollector
                 continue;
 
             AssetTypeValueField mapControlBaseField =
-                _assetsManager.GetBaseField(_resourcesFileInstance, assetFileInfo);
+                _gameAssetBundleManager.AssetsManager.GetBaseField(
+                    _gameAssetBundleManager.ResourcesAssetsFileInstance,
+                    assetFileInfo);
             int mapGameId = mapControlBaseField[nameof(MapControl.mapid)].AsInt;
 
             if (mapControlBaseFieldsByGameId.ContainsKey(mapGameId))
             {
                 if (!TryGetBaseFieldFromReference(
                         mapControlBaseField["m_GameObject"],
-                        _resourcesFileInstance,
-                        _assetsManager,
+                        _gameAssetBundleManager.ResourcesAssetsFileInstance,
+                        _gameAssetBundleManager.AssetsManager,
                         out AssetTypeValueField? gameObjectBaseField))
                 {
                     continue;
@@ -181,9 +159,11 @@ internal sealed class MapsCollector : IBaseGameCollector
     private HashSet<int> CollectMapGameIdWithHoldHazards()
     {
         HashSet<int> mapGameIdsWithHoldHazards = new();
-        AssetsFile resourcesFile = _resourcesFileInstance.file;
+        AssetsFile resourcesFile = _gameAssetBundleManager.ResourcesAssetsFileInstance.file;
         Dictionary<int, AssetTypeReference> scriptInfos =
-            AssetHelper.GetAssetsFileScriptInfos(_assetsManager, _resourcesFileInstance);
+            AssetHelper.GetAssetsFileScriptInfos(
+                _gameAssetBundleManager.AssetsManager,
+                _gameAssetBundleManager.ResourcesAssetsFileInstance);
         int mapControlScriptIndex = scriptInfos
             .Single(x => x.Value.AsmName == _assemblyCSharpFileName
                          && x.Value.Namespace == ""
@@ -196,15 +176,17 @@ internal sealed class MapsCollector : IBaseGameCollector
                 continue;
 
             AssetTypeValueField hazardsBaseField =
-                _assetsManager.GetBaseField(_resourcesFileInstance, assetFileInfo);
+                _gameAssetBundleManager.AssetsManager.GetBaseField(
+                    _gameAssetBundleManager.ResourcesAssetsFileInstance,
+                    assetFileInfo);
             int hazardsType = hazardsBaseField[nameof(Hazards.type)].AsInt;
             if (hazardsType != (int)Hazards.Type.Hole)
                 continue;
 
             if (!TryGetBaseFieldFromReference(
                     hazardsBaseField["m_GameObject"],
-                    _resourcesFileInstance,
-                    _assetsManager,
+                    _gameAssetBundleManager.ResourcesAssetsFileInstance,
+                    _gameAssetBundleManager.AssetsManager,
                     out AssetTypeValueField? hazardsGameObjectValueField))
             {
                 ThrowHelper.ThrowInvalidDataException("Can't find the GameObject of an Hazards");
@@ -213,8 +195,8 @@ internal sealed class MapsCollector : IBaseGameCollector
             AssetTypeValueField transformPair = hazardsGameObjectValueField["m_Component"][nameof(Array)][0];
             if (!TryGetBaseFieldFromReference(
                     transformPair["component"],
-                    _resourcesFileInstance,
-                    _assetsManager,
+                    _gameAssetBundleManager.ResourcesAssetsFileInstance,
+                    _gameAssetBundleManager.AssetsManager,
                     out AssetTypeValueField? transform))
             {
                 ThrowHelper.ThrowInvalidDataException("Can't find the Transform of an Hazards");
@@ -225,8 +207,8 @@ internal sealed class MapsCollector : IBaseGameCollector
             {
                 if (!TryGetBaseFieldFromReference(
                         transform["m_GameObject"],
-                        _resourcesFileInstance,
-                        _assetsManager,
+                        _gameAssetBundleManager.ResourcesAssetsFileInstance,
+                        _gameAssetBundleManager.AssetsManager,
                         out gameObject))
                 {
                     ThrowHelper.ThrowInvalidDataException("Can't find the GameObject of a Transform");
@@ -234,8 +216,8 @@ internal sealed class MapsCollector : IBaseGameCollector
 
                 TryGetBaseFieldFromReference(
                     transform["m_Father"],
-                    _resourcesFileInstance,
-                    _assetsManager,
+                    _gameAssetBundleManager.ResourcesAssetsFileInstance,
+                    _gameAssetBundleManager.AssetsManager,
                     out transform);
             }
 
@@ -327,12 +309,11 @@ internal sealed class MapsCollector : IBaseGameCollector
             // Needs to be done here since we need all MapLeaf to be registered
             FillMapControlDataIntoMapLeaf(
                 _mapControlBaseFieldsByGameIds[mapLeaf.GameId],
-                _assetsManager,
-                _resourcesFileInstance,
+                _gameAssetBundleManager.AssetsManager,
+                _gameAssetBundleManager.ResourcesAssetsFileInstance,
                 mapLeaf);
         }
 
-        _assetsManager.UnloadAll(true);
         RootCollector.LogCollectedAmount(_logger, _mapsRegistry, _mapNamedIds.Length);
     }
 

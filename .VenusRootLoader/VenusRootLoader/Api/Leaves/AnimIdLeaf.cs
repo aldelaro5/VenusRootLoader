@@ -1,4 +1,5 @@
 using UnityEngine;
+using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
@@ -14,6 +15,8 @@ public sealed class AnimIdLeaf : Leaf
         internal bool PreloadOnlyDuringBattles { get; set; }
         internal bool IsSprite { get; set; }
     }
+
+    public EditableAnimatorController? DefaultAnimatorController { get; set; }
 
     public float ShadowSize { get; set; } = 1.0f;
     public Vector3 StartingScale { get; set; } = Vector3.one;
@@ -43,6 +46,7 @@ public sealed class AnimIdLeaf : Leaf
     public bool ForcesShadow { get; set; }
     public bool Object { get; set; }
 
+    // TODO: Enforce specifying the controller
     [LeafInitializeFromNew]
     internal void InitializeFromNew(Branch<DialogueBleepLeaf> bleep)
     {

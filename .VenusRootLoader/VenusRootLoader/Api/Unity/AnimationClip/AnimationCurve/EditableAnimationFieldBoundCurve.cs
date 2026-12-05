@@ -37,31 +37,31 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         x.Value == KeyFrames.Values[0].Value &&
         x is { InSlope: 0, OutSlope: 0 or float.PositiveInfinity }));
 
-    internal override void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping)
-    {
-        AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
-        newConstant.AsFloat = KeyFrames.Values[0].Value;
-        constantsArray.Children.Add(newConstant);
-    }
-
-    internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
-    {
-        AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
-        float start = KeyFrames.Values[0].Value;
-        float stop = KeyFrames.Values[^1].Value;
-        bool isConstant = IsConstantCurve.Value;
-        newValueDelta["m_Start"].AsFloat = isConstant
-            ? start
-            : start == (float)-0.0
-                ? 0
-                : start;
-        newValueDelta["m_Stop"].AsFloat = isConstant
-            ? stop
-            : stop == (float)-0.0
-                ? 0
-                : stop;
-        valueDeltasArray.Children.Add(newValueDelta);
-    }
+    // internal override void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping)
+    // {
+    //     AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
+    //     newConstant.AsFloat = KeyFrames.Values[0].Value;
+    //     constantsArray.Children.Add(newConstant);
+    // }
+    //
+    // internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
+    // {
+    //     AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
+    //     float start = KeyFrames.Values[0].Value;
+    //     float stop = KeyFrames.Values[^1].Value;
+    //     bool isConstant = IsConstantCurve.Value;
+    //     newValueDelta["m_Start"].AsFloat = isConstant
+    //         ? start
+    //         : start == (float)-0.0
+    //             ? 0
+    //             : start;
+    //     newValueDelta["m_Stop"].AsFloat = isConstant
+    //         ? stop
+    //         : stop == (float)-0.0
+    //             ? 0
+    //             : stop;
+    //     valueDeltasArray.Children.Add(newValueDelta);
+    // }
 
     // internal override void AddKeyFramesToStreamedFrames(
     //     int baseBindingIndex,

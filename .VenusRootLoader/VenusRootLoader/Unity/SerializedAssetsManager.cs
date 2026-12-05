@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using CommunityToolkit.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Abstractions;
 using UnityEngine;
@@ -7,6 +8,7 @@ using VenusRootLoader.Api;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimatorController;
+using VenusRootLoader.Unity.AssetLoading;
 
 namespace VenusRootLoader.Unity;
 
@@ -15,7 +17,8 @@ internal interface ISerializedAssetsManager
     AssetsManager AssetsManager { get; }
     AssetsFileInstance ResourcesAssetsFileInstance { get; }
     AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
-    Dictionary<string, AssetPPtr> ResourcesAssetsByPath { get; }
+    Dictionary<string, long> ResourcesPathIdByResourcesPath { get; }
+    Dictionary<long, string> ResourcesPathByPathId { get; }
 
     EditableAnimatorController ReadControllerFromSerialized(
         AssetsFileInstance assetsFileInstance,
@@ -62,8 +65,10 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
     public AssetsFileInstance ResourcesAssetsFileInstance { get; }
     public AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
 
-    public Dictionary<string, AssetPPtr> ResourcesAssetsByPath { get; } =
+    public Dictionary<string, long> ResourcesPathIdByResourcesPath { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
+
+    public Dictionary<long, string> ResourcesPathByPathId { get; } = [];
 
     public SerializedAssetsManager(
         GameExecutionContext gameExecutionContext,
@@ -100,7 +105,8 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         {
             string path = resourceContainer[0].AsString;
             AssetPPtr pPtr = AssetPPtr.FromField(resourceContainer[1]);
-            ResourcesAssetsByPath[path] = pPtr;
+            ResourcesPathIdByResourcesPath[path] = pPtr.PathId;
+            ResourcesPathByPathId[pPtr.PathId] = path;
         }
 
         _crc32Cache.Init(AssetsManager, ResourcesAssetsFileInstance);
@@ -216,7 +222,7 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         AssetTypeValueField streamedDataArray = streamedClip["data"]["Array"];
         List<SerializedStreamedFrame> frames = GetFramesInClip(streamedDataArray);
         ProcessStreamedFrames(frames, curvesWithDimension, pPtrMapping);
-        ProcessConstants(muscleClip, streamedClip, clipData, frames, curvesWithDimension, pPtrMapping);
+        ProcessConstants(muscleClip, streamedClip, clipData, frames, curvesWithDimension);
 
         return editableClip;
     }
@@ -261,7 +267,7 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         return frames;
     }
 
-    private static void ProcessStreamedFrames(
+    private void ProcessStreamedFrames(
         List<SerializedStreamedFrame> frames,
         List<EditableAnimationCurve> curvesWithDimension,
         List<AssetPPtr> pPtrMapping)
@@ -345,8 +351,33 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
                         }
                     case EditableAnimationSpriteCurve spriteCurve:
                         {
-                            EditableAnimationKeyframePPtr keyframePPtr = new(pPtrMapping[(int)curveKey.Value]);
-                            spriteCurve.KeyFrames[(int)Math.Round(frame.Time * 60f)] = keyframePPtr;
+                            AssetPPtr spritePPtr = pPtrMapping[(int)curveKey.Value];
+                            AssetLoaderFromResources<Sprite>? assetLoader;
+                            if (spritePPtr.IsNull())
+                            {
+                                assetLoader = null;
+                            }
+                            else
+                            {
+                                string resourcesPath = ResourcesPathByPathId[spritePPtr.PathId];
+                                AssetTypeValueField sprite = AssetsManager.GetBaseField(
+                                    ResourcesAssetsFileInstance,
+                                    spritePPtr.PathId);
+                                string name = sprite["m_Name"].AsString;
+                                int lastUnderscore = name.LastIndexOf('_');
+                                if (lastUnderscore > 0)
+                                {
+                                    int arrayIndex = int.Parse(name[(lastUnderscore + 1)..]);
+                                    assetLoader = new(resourcesPath, arrayIndex);
+                                }
+                                else
+                                {
+                                    assetLoader = new(resourcesPath);
+                                }
+                            }
+
+                            EditableAnimationKeyframeAsset keyframeAsset = new(assetLoader);
+                            spriteCurve.KeyFrames[(int)Math.Round(frame.Time * 60f)] = keyframeAsset;
                             break;
                         }
                 }
@@ -408,8 +439,7 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         AssetTypeValueField streamedClip,
         AssetTypeValueField clipData,
         List<SerializedStreamedFrame> frames,
-        List<EditableAnimationCurve> curvesWithDimension,
-        List<AssetPPtr> pPtrMapping)
+        List<EditableAnimationCurve> curvesWithDimension)
     {
         AssetTypeValueField constantsData = clipData["m_ConstantClip"]["data"]["Array"];
         if (constantsData.Children.Count == 0)
@@ -441,13 +471,6 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
                             fieldBoundCurve.KeyFrames.Add((int)Math.Round(frameTime * 60f), newKeyFrame);
                             break;
                         }
-                    case EditableAnimationSpriteCurve spriteCurve:
-                        {
-                            float value = constants[i];
-                            EditableAnimationKeyframePPtr keyframePPtr = new(pPtrMapping[(int)value]);
-                            spriteCurve.KeyFrames.Add((int)Math.Round(frameTime * 60f), keyframePPtr);
-                            break;
-                        }
                     case EditableAnimationTransformCurve transformCurve:
                         {
                             EditableAnimationKeyframeVector keyFrame = new(
@@ -455,6 +478,11 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
                                 Vector3.zero,
                                 new(constants[i + 0], constants[i + 1], constants[i + 2]));
                             transformCurve.KeyFrames.Add((int)Math.Round(frameTime * 60f), keyFrame);
+                            break;
+                        }
+                    case EditableAnimationSpriteCurve:
+                        {
+                            ThrowHelper.ThrowNotSupportedException();
                             break;
                         }
                 }

@@ -10,8 +10,8 @@ public closed class EditableAnimationCurve
     public string GameObjectPath { get; set; }
     internal abstract IList<int> GetKeyFrameTimes();
     internal abstract Lazy<bool> IsConstantCurve { get; }
-    internal abstract void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping);
-    internal abstract void FillValueDeltas(AssetTypeValueField valueDeltasArray);
+    // internal abstract void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping);
+    // internal abstract void FillValueDeltas(AssetTypeValueField valueDeltasArray);
 
     // internal abstract void AddKeyFramesToStreamedFrames(
     //     int baseBindingIndex,

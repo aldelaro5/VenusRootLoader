@@ -5,32 +5,32 @@ namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
 public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
 {
-    public SortedList<int, EditableAnimationKeyframePPtr> KeyFrames { get; } = [];
+    public SortedList<int, EditableAnimationKeyframeAsset> KeyFrames { get; } = [];
     public EditableAnimationSpriteCurve(string path) : base(path) { }
 
     internal override IList<int> GetKeyFrameTimes() => KeyFrames.Keys;
 
     internal override Lazy<bool> IsConstantCurve => new(() => false);
 
-    internal override void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping)
-    {
-        AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
-        newConstant.AsFloat = pPtrMapping.Count;
-        pPtrMapping.Add(KeyFrames.Values[0].Value);
-        constantsArray.Children.Add(newConstant);
-        foreach (EditableAnimationKeyframePPtr keyFrame in KeyFrames.Values)
-            keyFrame.MappedValue = newConstant.AsFloat;
-    }
+    // internal override void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping)
+    // {
+    //     AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
+    //     newConstant.AsFloat = pPtrMapping.Count;
+    //     pPtrMapping.Add(KeyFrames.Values[0].Value);
+    //     constantsArray.Children.Add(newConstant);
+    //     foreach (EditableAnimationKeyframeAsset keyFrame in KeyFrames.Values)
+    //         keyFrame.MappedValue = newConstant.AsFloat;
+    // }
 
-    internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
-    {
-        AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
-        float start = KeyFrames.Values[0].MappedValue;
-        float stop = KeyFrames.Values[^1].MappedValue;
-        newValueDelta["m_Start"].AsFloat = start;
-        newValueDelta["m_Stop"].AsFloat = stop;
-        valueDeltasArray.Children.Add(newValueDelta);
-    }
+    // internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
+    // {
+    //     AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
+    //     float start = KeyFrames.Values[0].MappedValue;
+    //     float stop = KeyFrames.Values[^1].MappedValue;
+    //     newValueDelta["m_Start"].AsFloat = start;
+    //     newValueDelta["m_Stop"].AsFloat = stop;
+    //     valueDeltasArray.Children.Add(newValueDelta);
+    // }
 
     // internal override void AddKeyFramesToStreamedFrames(
     //     int baseBindingIndex,

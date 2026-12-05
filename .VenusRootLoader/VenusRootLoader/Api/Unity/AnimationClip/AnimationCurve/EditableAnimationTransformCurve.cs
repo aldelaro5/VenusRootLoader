@@ -33,38 +33,38 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
         x.OutSlope.y is 0 or float.PositiveInfinity &&
         x.OutSlope.z is 0 or float.PositiveInfinity));
 
-    internal override void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping)
-    {
-        for (int j = 0; j < 3; j++)
-        {
-            AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
-            newConstant.AsFloat = KeyFrames.Values[0].Value[j];
-            constantsArray.Children.Add(newConstant);
-        }
-    }
-
-    internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
-    {
-        IList<EditableAnimationKeyframeVector> orderedFrames = KeyFrames.Values;
-        for (int j = 0; j < 3; j++)
-        {
-            AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
-            float start = orderedFrames[0].Value[j];
-            float stop = orderedFrames[^1].Value[j];
-            bool isConstant = IsConstantCurve.Value;
-            newValueDelta["m_Start"].AsFloat = isConstant
-                ? start
-                : start == (float)-0.0
-                    ? 0
-                    : start;
-            newValueDelta["m_Stop"].AsFloat = isConstant
-                ? stop
-                : stop == (float)-0.0
-                    ? 0
-                    : stop;
-            valueDeltasArray.Children.Add(newValueDelta);
-        }
-    }
+    // internal override void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping)
+    // {
+    //     for (int j = 0; j < 3; j++)
+    //     {
+    //         AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
+    //         newConstant.AsFloat = KeyFrames.Values[0].Value[j];
+    //         constantsArray.Children.Add(newConstant);
+    //     }
+    // }
+    //
+    // internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
+    // {
+    //     IList<EditableAnimationKeyframeVector> orderedFrames = KeyFrames.Values;
+    //     for (int j = 0; j < 3; j++)
+    //     {
+    //         AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
+    //         float start = orderedFrames[0].Value[j];
+    //         float stop = orderedFrames[^1].Value[j];
+    //         bool isConstant = IsConstantCurve.Value;
+    //         newValueDelta["m_Start"].AsFloat = isConstant
+    //             ? start
+    //             : start == (float)-0.0
+    //                 ? 0
+    //                 : start;
+    //         newValueDelta["m_Stop"].AsFloat = isConstant
+    //             ? stop
+    //             : stop == (float)-0.0
+    //                 ? 0
+    //                 : stop;
+    //         valueDeltasArray.Children.Add(newValueDelta);
+    //     }
+    // }
 
     // internal override void AddKeyFramesToStreamedFrames(
     //     int baseBindingIndex,

@@ -1,4 +1,3 @@
-using AssetsTools.NET;
 using UnityEngine;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip;
@@ -68,12 +67,12 @@ public sealed class EditableAnimationKeyframeVector
     // }
 }
 
-public sealed class EditableAnimationKeyframePPtr
+public sealed class EditableAnimationKeyframeAsset
 {
-    public AssetPPtr Value { get; set; }
+    public IAssetLoader<Sprite>? Value { get; set; }
     internal float MappedValue { get; set; }
 
-    public EditableAnimationKeyframePPtr(AssetPPtr value)
+    public EditableAnimationKeyframeAsset(IAssetLoader<Sprite>? value)
     {
         Value = value;
     }

@@ -262,7 +262,7 @@ internal static class Startup
         services.AddSingleton<IResourcesArrayTypePatcher<Sprite>, RootSpritesArrayPatcher>();
         services.AddSingleton<IResourcesArrayTypePatcher<AudioClip>, RootAudioClipsArrayPatcher>();
 
-        services.AddSingleton<IGameAssetBundleManager, GameAssetBundleManager>();
+        services.AddSingleton<ISerializedAssetsManager, SerializedAssetsManager>();
 
         services.AddScoped<IAssemblyCSharpDataCollector, AssemblyCSharpDataCollector>();
         services.AddScoped<IBaseGameCollector, LanguagesCollector>();

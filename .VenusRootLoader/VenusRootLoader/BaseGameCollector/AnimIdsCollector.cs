@@ -1,7 +1,9 @@
+using AssetsTools.NET;
 using Microsoft.Extensions.Logging;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
+using VenusRootLoader.Unity;
 using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.BaseGameCollector;
@@ -12,15 +14,18 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
 
     private readonly string[] _animIdNamedIds = Enum.GetNames(typeof(MainManager.AnimIDs)).ToArray();
 
+    private readonly ISerializedAssetsManager _serializedAssetsManager;
     private readonly ILogger<AnimIdsCollector> _logger;
     private readonly ILeavesRegistry<AnimIdLeaf> _animIdsRegistry;
     private readonly ITextAssetParser<AnimIdLeaf> _animIdTextAssetParser;
 
     public AnimIdsCollector(
+        ISerializedAssetsManager serializedAssetsManager,
         ILogger<AnimIdsCollector> logger,
         ILeavesRegistry<AnimIdLeaf> animIdsRegistry,
         ITextAssetParser<AnimIdLeaf> animIdTextAssetParser)
     {
+        _serializedAssetsManager = serializedAssetsManager;
         _logger = logger;
         _animIdsRegistry = animIdsRegistry;
         _animIdTextAssetParser = animIdTextAssetParser;
@@ -35,6 +40,18 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 ResourcesPaths.DataAnimIdsPath,
                 _animIdsData[i],
                 animIdLeaf);
+
+            string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
+            if (!_serializedAssetsManager.ResourcesAssetsByPath.TryGetValue(
+                    controllerResourcesPath,
+                    out AssetPPtr controllerPPtr))
+            {
+                continue;
+            }
+
+            animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadControllerFromSerialized(
+                _serializedAssetsManager.ResourcesAssetsFileInstance,
+                controllerPPtr.PathId);
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

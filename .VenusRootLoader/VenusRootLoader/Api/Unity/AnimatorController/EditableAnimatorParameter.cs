@@ -4,31 +4,22 @@ namespace VenusRootLoader.Api.Unity.AnimatorController;
 
 public closed class EditableAnimatorParameter
 {
-    public string Name { get; }
-    protected EditableAnimatorParameter(string name) => Name = name;
-
     internal static EditableAnimatorParameter ReadFromSerialized(
         AssetTypeValueField parameter,
-        Dictionary<uint, string> tosEntries,
         AssetTypeValueField parametersDefaultValues,
         out uint crc32ParameterName)
     {
         crc32ParameterName = parameter["m_ID"].AsUInt;
-        string parameterName = tosEntries[crc32ParameterName];
         EditableAnimatorParameter editableParameter = parameter["m_Type"].AsUInt switch
         {
             1 => new EditableFloatAnimatorParameter(
-                parameterName,
                 parametersDefaultValues["m_FloatValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsFloat),
             3 => new EditableIntAnimatorParameter(
-                parameterName,
                 parametersDefaultValues["m_IntValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsInt),
             4 => new EditableBoolAnimatorParameter(
-                parameterName,
                 false,
                 parametersDefaultValues["m_BoolValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsBool),
             9 => new EditableBoolAnimatorParameter(
-                parameterName,
                 true,
                 parametersDefaultValues["m_BoolValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsBool),
             _ => throw new ArgumentOutOfRangeException()
@@ -78,7 +69,7 @@ public sealed class EditableBoolAnimatorParameter : EditableAnimatorParameter
     public bool DefaultValue { get; set; }
     public bool IsTrigger { get; set; }
 
-    public EditableBoolAnimatorParameter(string name, bool isTrigger, bool defaultValue) : base(name)
+    public EditableBoolAnimatorParameter(bool isTrigger, bool defaultValue)
     {
         DefaultValue = defaultValue;
         IsTrigger = isTrigger;
@@ -89,7 +80,7 @@ public sealed class EditableFloatAnimatorParameter : EditableAnimatorParameter
 {
     public float DefaultValue { get; set; }
 
-    public EditableFloatAnimatorParameter(string name, float defaultValue) : base(name)
+    public EditableFloatAnimatorParameter(float defaultValue)
     {
         DefaultValue = defaultValue;
     }
@@ -99,7 +90,7 @@ public sealed class EditableIntAnimatorParameter : EditableAnimatorParameter
 {
     public int DefaultValue { get; set; }
 
-    public EditableIntAnimatorParameter(string name, int defaultValue) : base(name)
+    public EditableIntAnimatorParameter(int defaultValue)
     {
         DefaultValue = defaultValue;
     }

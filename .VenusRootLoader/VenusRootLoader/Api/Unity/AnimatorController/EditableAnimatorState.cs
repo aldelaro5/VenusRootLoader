@@ -5,12 +5,10 @@ namespace VenusRootLoader.Api.Unity.AnimatorController;
 
 public sealed class EditableAnimatorState
 {
-    public string NamedId { get; }
     public EditableAnimationClip? Clip { get; set; }
 
-    internal EditableAnimatorState(string namedId, EditableAnimationClip? editableAnimationClip)
+    internal EditableAnimatorState(EditableAnimationClip? editableAnimationClip)
     {
-        NamedId = namedId;
         Clip = editableAnimationClip;
     }
 
@@ -18,18 +16,15 @@ public sealed class EditableAnimatorState
     public bool WriteDefaultValuesToNonAnimatedProperties { get; set; } = true;
 
     internal static EditableAnimatorState ReadFromSerialized(
-        AssetTypeValueField state,
-        Dictionary<uint, string> tosEntries,
+        AssetTypeValueField stateData,
         List<EditableAnimationClip> clipsInController)
     {
-        AssetTypeValueField stateData = state["data"];
-        string stateName = tosEntries[stateData["m_NameID"].AsUInt];
         AssetTypeValueField blendTreeArray = stateData["m_BlendTreeConstantArray"]["Array"];
         bool hasClip = blendTreeArray.AsArray.size > 0;
         uint? clipId = hasClip
             ? blendTreeArray[0]["data"]["m_NodeArray"]["Array"][0]["data"]["m_ClipID"].AsUInt
             : null;
-        EditableAnimatorState editableState = new(stateName, hasClip ? clipsInController[(int)clipId!.Value] : null)
+        EditableAnimatorState editableState = new(hasClip ? clipsInController[(int)clipId!.Value] : null)
         {
             WriteDefaultValuesToNonAnimatedProperties = stateData["m_WriteDefaultValues"].AsBool,
         };

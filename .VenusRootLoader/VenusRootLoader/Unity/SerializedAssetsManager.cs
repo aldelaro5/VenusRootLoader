@@ -49,6 +49,7 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
     private readonly GameExecutionContext _gameExecutionContext;
     private readonly BudLoaderContext _budLoaderContext;
     private readonly IFileSystem _fileSystem;
+    private readonly Crc32Cache _crc32Cache;
 
     public AssetsManager AssetsManager { get; } = new()
     {
@@ -67,11 +68,13 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
     public SerializedAssetsManager(
         GameExecutionContext gameExecutionContext,
         BudLoaderContext budLoaderContext,
-        IFileSystem fileSystem)
+        IFileSystem fileSystem,
+        Crc32Cache crc32Cache)
     {
         _gameExecutionContext = gameExecutionContext;
         _budLoaderContext = budLoaderContext;
         _fileSystem = fileSystem;
+        _crc32Cache = crc32Cache;
 
         string gameBundlePath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "data.unity3d");
         string gameManagedDirectoryPath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "Managed");
@@ -100,7 +103,7 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
             ResourcesAssetsByPath[path] = pPtr;
         }
 
-        Crc32Cache.Init(AssetsManager, ResourcesAssetsFileInstance);
+        _crc32Cache.Init(AssetsManager, ResourcesAssetsFileInstance);
     }
 
     public EditableAnimatorController ReadControllerFromSerialized(
@@ -189,7 +192,8 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
             EditableAnimationCurve editableCurve = EditableAnimationCurve.ReadCurveFromSerialized(
                 AssetsManager,
                 GlobalManagersAssetsFileInstance,
-                curveBinding);
+                curveBinding,
+                _crc32Cache);
             editableClip.AnimationCurves.Add(editableCurve);
         }
 

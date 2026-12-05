@@ -264,7 +264,8 @@ internal static class Startup
         services.AddSingleton<IResourcesArrayTypePatcher<Sprite>, RootSpritesArrayPatcher>();
         services.AddSingleton<IResourcesArrayTypePatcher<AudioClip>, RootAudioClipsArrayPatcher>();
 
-        services.AddSingleton<ISerializedAssetsManager, SerializedAssetsManager>();
+        services.AddScoped<Crc32Cache>();
+        services.AddScoped<ISerializedAssetsManager, SerializedAssetsManager>();
 
         services.AddScoped<IAssemblyCSharpDataCollector, AssemblyCSharpDataCollector>();
         services.AddScoped<IBaseGameCollector, LanguagesCollector>();

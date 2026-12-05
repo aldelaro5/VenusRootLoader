@@ -4,9 +4,9 @@ using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Unity;
 
-internal static class Crc32Cache
+internal sealed class Crc32Cache
 {
-    internal static readonly Dictionary<uint, string> GameObjectFieldsByCrc32 = new()
+    internal readonly Dictionary<uint, string> GameObjectFieldsByCrc32 = new()
     {
         { 2086281974U, "m_IsActive" },
         { 1777185146U, "m_Layer" },
@@ -18,7 +18,7 @@ internal static class Crc32Cache
         { 3991298846U, "m_TagString" }
     };
 
-    internal static readonly Dictionary<uint, string> MeshColliderFieldsByCrc32 = new()
+    internal readonly Dictionary<uint, string> MeshColliderFieldsByCrc32 = new()
     {
         { 2754517309U, "m_Convex" },
         { 3662699563U, "m_CookingOptions" },
@@ -34,7 +34,7 @@ internal static class Crc32Cache
         { 3085251597U, "m_SmoothSphereCollisions" }
     };
 
-    internal static readonly Dictionary<uint, string> SpriteRendererFieldsByCrc32 = new()
+    internal readonly Dictionary<uint, string> SpriteRendererFieldsByCrc32 = new()
     {
         { 160825866U, "m_AdaptiveModeThreshold" },
         { 3096663392U, "m_AutoUVMaxAngle" },
@@ -99,7 +99,7 @@ internal static class Crc32Cache
         { 1922945733U, "m_WasSpriteAssigned" }
     };
 
-    internal static readonly Dictionary<uint, string> SpriteBounceFieldsByCrc32 = new()
+    internal readonly Dictionary<uint, string> SpriteBounceFieldsByCrc32 = new()
     {
         { 3305885265U, "m_Enabled" },
         { 405101349U, "maxx" },
@@ -120,7 +120,7 @@ internal static class Crc32Cache
         { 4030337283U, "requiresentity" }
     };
 
-    internal static readonly Dictionary<uint, string> MidPosFieldsByCrc32 = new()
+    internal readonly Dictionary<uint, string> MidPosFieldsByCrc32 = new()
     {
         { 3305885265U, "m_Enabled" },
         { 3004849243U, "start.x" },
@@ -139,9 +139,9 @@ internal static class Crc32Cache
         { 3334432796U, "parenttransform" }
     };
 
-    internal static readonly Dictionary<uint, string> GameObjectPaths = new() { { 0, string.Empty } };
+    internal readonly Dictionary<uint, string> GameObjectPaths = new() { { 0, string.Empty } };
 
-    internal static void Init(AssetsManager manager, AssetsFileInstance resourcesFileInstance)
+    internal void Init(AssetsManager manager, AssetsFileInstance resourcesFileInstance)
     {
         foreach (AssetFileInfo animatorFile in resourcesFileInstance.file.GetAssetsOfType(AssetClassID.Animator))
         {
@@ -155,7 +155,7 @@ internal static class Crc32Cache
         }
     }
 
-    private static void AddGameObjectPathsToCacheRecursive(
+    private void AddGameObjectPathsToCacheRecursive(
         AssetsManager manager,
         AssetsFileInstance resourcesFileInstance,
         AssetTypeValueField parentGameObject,

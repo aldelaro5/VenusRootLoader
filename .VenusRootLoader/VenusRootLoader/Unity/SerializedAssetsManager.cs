@@ -163,10 +163,11 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
         for (int i = 0; i < states.Children.Count; i++)
         {
-            AssetTypeValueField state = states.Children[i];
+            AssetTypeValueField stateData = states.Children[i]["data"];
             EditableAnimatorState editableState =
-                EditableAnimatorState.ReadFromSerialized(state, tosEntries, clipsInController);
-            editableController.AnimationStates.Add(editableState);
+                EditableAnimatorState.ReadFromSerialized(stateData, clipsInController);
+            string stateName = tosEntries[stateData["m_NameID"].AsUInt];
+            editableController.AnimationStates.Add(stateName, editableState);
             statesByIndexes.Add(i, editableState);
         }
 

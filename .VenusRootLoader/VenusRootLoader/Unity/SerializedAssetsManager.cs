@@ -141,10 +141,10 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         {
             EditableAnimatorParameter editableParameter = EditableAnimatorParameter.ReadFromSerialized(
                 parameter,
-                tosEntries,
                 parametersDefaultValues,
                 out uint crc32ParameterName);
-            editableController.Parameters.Add(editableParameter);
+            string parameterName = tosEntries[crc32ParameterName];
+            editableController.Parameters.Add(parameterName, editableParameter);
             parametersByCrc32.Add(crc32ParameterName, editableParameter);
         }
 

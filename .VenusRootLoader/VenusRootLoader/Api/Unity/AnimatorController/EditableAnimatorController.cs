@@ -7,5 +7,5 @@ public sealed class EditableAnimatorController
     internal EditableAnimatorController(string namedId) => NamedId = namedId;
 
     public List<EditableAnimatorState> AnimationStates { get; } = [];
-    public List<EditableAnimatorParameter> Parameters { get; } = [];
+    public Dictionary<string, EditableAnimatorParameter> Parameters { get; } = [];
 }

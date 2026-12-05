@@ -29,6 +29,7 @@ using VenusRootLoader.Persistence;
 using VenusRootLoader.Persistence.BaseGameSave;
 using VenusRootLoader.Persistence.BudsSave;
 using VenusRootLoader.Registry;
+using VenusRootLoader.Unity;
 using VenusRootLoader.Utility;
 using Object = UnityEngine.Object;
 
@@ -260,6 +261,8 @@ internal static class Startup
         services.AddSingleton<IResourcesTypePatcher<Object>, RootPrefabPatcher>();
         services.AddSingleton<IResourcesArrayTypePatcher<Sprite>, RootSpritesArrayPatcher>();
         services.AddSingleton<IResourcesArrayTypePatcher<AudioClip>, RootAudioClipsArrayPatcher>();
+
+        services.AddSingleton<IGameAssetBundleManager, GameAssetBundleManager>();
 
         services.AddScoped<IAssemblyCSharpDataCollector, AssemblyCSharpDataCollector>();
         services.AddScoped<IBaseGameCollector, LanguagesCollector>();

@@ -17,7 +17,7 @@ internal interface ISerializedAssetsManager
     AssetsManager AssetsManager { get; }
     AssetsFileInstance ResourcesAssetsFileInstance { get; }
     AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
-    Dictionary<string, long> ResourcesPathIdByResourcesPath { get; }
+    Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; }
     Dictionary<long, string> ResourcesPathByPathId { get; }
 
     EditableAnimatorController ReadControllerFromSerialized(
@@ -65,7 +65,7 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
     public AssetsFileInstance ResourcesAssetsFileInstance { get; }
     public AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
 
-    public Dictionary<string, long> ResourcesPathIdByResourcesPath { get; } =
+    public Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
 
     public Dictionary<long, string> ResourcesPathByPathId { get; } = [];
@@ -105,7 +105,15 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         {
             string path = resourceContainer[0].AsString;
             AssetPPtr pPtr = AssetPPtr.FromField(resourceContainer[1]);
-            ResourcesPathIdByResourcesPath[path] = pPtr.PathId;
+            if (ResourcesPathIdByResourcesPath.TryGetValue(path, out List<long> pathIds))
+            {
+                pathIds.Add(pPtr.PathId);
+            }
+            else
+            {
+                ResourcesPathIdByResourcesPath[path] = [pPtr.PathId];
+            }
+
             ResourcesPathByPathId[pPtr.PathId] = path;
         }
 

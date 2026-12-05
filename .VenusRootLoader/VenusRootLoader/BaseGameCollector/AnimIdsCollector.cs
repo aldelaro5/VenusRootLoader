@@ -1,4 +1,3 @@
-using AssetsTools.NET;
 using Microsoft.Extensions.Logging;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
@@ -44,14 +43,14 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
             if (!_serializedAssetsManager.ResourcesPathIdByResourcesPath.TryGetValue(
                     controllerResourcesPath,
-                    out long controllerPathId))
+                    out List<long> controllerPathId))
             {
                 continue;
             }
 
             animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadControllerFromSerialized(
                 _serializedAssetsManager.ResourcesAssetsFileInstance,
-                controllerPathId);
+                controllerPathId[0]);
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

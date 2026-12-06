@@ -12,7 +12,7 @@ using VenusRootLoader.Unity.AssetLoading;
 
 namespace VenusRootLoader.Unity;
 
-internal interface ISerializedAssetsManager
+internal interface ISerializedAssetsManager : IDisposable
 {
     AssetsManager AssetsManager { get; }
     AssetsFileInstance ResourcesAssetsFileInstance { get; }
@@ -29,7 +29,6 @@ internal interface ISerializedAssetsManager
         long clipPathId);
 }
 
-// TODO: UnloadAll when possible
 internal sealed class SerializedAssetsManager : ISerializedAssetsManager
 {
     internal sealed class SerializedStreamedFrame
@@ -521,5 +520,10 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         }
 
         return lastFrameTime;
+    }
+
+    public void Dispose()
+    {
+        AssetsManager.UnloadAll(true);
     }
 }

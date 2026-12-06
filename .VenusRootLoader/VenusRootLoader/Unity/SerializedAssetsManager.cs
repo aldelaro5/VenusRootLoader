@@ -26,7 +26,7 @@ internal interface ISerializedAssetsManager
 
     EditableAnimationClip ReadClipFromSerialized(
         AssetsFileInstance assetsFileInstance,
-        long controllerPathId);
+        long clipPathId);
 }
 
 // TODO: UnloadAll when possible
@@ -188,11 +188,11 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
 
     public EditableAnimationClip ReadClipFromSerialized(
         AssetsFileInstance assetsFileInstance,
-        long controllerPathId)
+        long clipPathId)
     {
-        AssetFileInfo clipAsset = assetsFileInstance.file.GetAssetInfo(controllerPathId);
+        AssetFileInfo clipAsset = assetsFileInstance.file.GetAssetInfo(clipPathId);
         AssetTypeValueField clip = AssetsManager.GetBaseField(assetsFileInstance, clipAsset);
-        EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { OriginalPathId = controllerPathId };
+        EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { OriginalPathId = clipPathId };
         AssetTypeValueField muscleClip = clip["m_MuscleClip"];
         editableClip.Loop = muscleClip["m_LoopTime"].AsBool;
         foreach (AssetTypeValueField animationEvent in clip["m_Events"]["Array"])

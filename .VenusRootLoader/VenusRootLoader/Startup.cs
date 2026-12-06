@@ -30,6 +30,7 @@ using VenusRootLoader.Persistence.BaseGameSave;
 using VenusRootLoader.Persistence.BudsSave;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Unity;
+using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 using Object = UnityEngine.Object;
 

@@ -1,6 +1,7 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using VenusRootLoader.Unity;
+using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator

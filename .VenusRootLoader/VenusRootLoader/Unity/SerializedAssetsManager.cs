@@ -369,20 +369,11 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
                             else
                             {
                                 string resourcesPath = ResourcesPathByPathId[spritePPtr.PathId];
-                                AssetTypeValueField sprite = AssetsManager.GetBaseField(
-                                    ResourcesAssetsFileInstance,
-                                    spritePPtr.PathId);
-                                string name = sprite["m_Name"].AsString;
-                                int lastUnderscore = name.LastIndexOf('_');
-                                if (lastUnderscore > 0)
-                                {
-                                    int arrayIndex = int.Parse(name[(lastUnderscore + 1)..]);
-                                    assetLoader = new(resourcesPath, arrayIndex);
-                                }
-                                else
-                                {
-                                    assetLoader = new(resourcesPath);
-                                }
+                                List<long> pathIdsOfPath = ResourcesPathIdByResourcesPath[resourcesPath];
+                                int indexOfPath = pathIdsOfPath.IndexOf(spritePPtr.PathId);
+                                assetLoader = indexOfPath > 0
+                                    ? new(resourcesPath, indexOfPath - 1)
+                                    : new(resourcesPath);
                             }
 
                             EditableAnimationKeyframeAsset keyframeAsset = new(assetLoader);
@@ -510,23 +501,23 @@ internal sealed class SerializedAssetsManager : ISerializedAssetsManager
         List<EditableAnimationCurve> curvesWithDimension)
     {
         float lastFrameTime = stopTime;
-        if (lastFrameTime != 0f && frames.Count > 1)
+        if (lastFrameTime == 0f || frames.Count <= 1)
+            return lastFrameTime;
+
+        int stopTimeIndex = (int)Math.Round(stopTime * 60);
+        SerializedStreamedFrame lastStreamedFrame = frames[^2];
+        int lastStreamedFrameIndex = lastStreamedFrame.Time > 0 ? (int)Math.Round(lastStreamedFrame.Time * 60) : 0;
+        if (stopTimeIndex - lastStreamedFrameIndex != 1)
+            return lastFrameTime;
+
+        // check if last StreamedFrame has a PPtrCurve, because it adds 1 extra frame to MuscleClip.StopTime
+        foreach (SerializedCurveKey curveKey in lastStreamedFrame.Curves)
         {
-            int stopTimeIndex = (int)Math.Round(stopTime * 60);
-            SerializedStreamedFrame lastStreamedFrame = frames[^2];
-            int lastStreamedFrameIndex = lastStreamedFrame.Time > 0 ? (int)Math.Round(lastStreamedFrame.Time * 60) : 0;
-            if (stopTimeIndex - lastStreamedFrameIndex == 1)
-            {
-                // check if last StreamedFrame has a PPtrCurve, because it adds 1 extra frame to MuscleClip.StopTime
-                foreach (SerializedCurveKey curveKey in lastStreamedFrame.Curves)
-                {
-                    EditableAnimationCurve curve = curvesWithDimension[(int)curveKey.BindingIndex];
-                    if (curve is not EditableAnimationSpriteCurve)
-                        continue;
-                    lastFrameTime = lastStreamedFrame.Time > 0 ? lastStreamedFrame.Time : 0f;
-                    break;
-                }
-            }
+            EditableAnimationCurve curve = curvesWithDimension[(int)curveKey.BindingIndex];
+            if (curve is not EditableAnimationSpriteCurve)
+                continue;
+            lastFrameTime = lastStreamedFrame.Time > 0 ? lastStreamedFrame.Time : 0f;
+            break;
         }
 
         return lastFrameTime;

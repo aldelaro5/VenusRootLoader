@@ -2,7 +2,7 @@ using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using VenusRootLoader.Utility;
 
-namespace VenusRootLoader.Unity;
+namespace VenusRootLoader.Unity.SerializedAssets;
 
 internal sealed class Crc32Cache
 {

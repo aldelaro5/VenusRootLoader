@@ -48,11 +48,16 @@ internal static class Entry
             // Needs to be done before the collectors due to the EnumPatcher being needed early.
             MonoDetour.Interop.HarmonyX.HarmonyXInterop.Initialize();
 
-            RunAllCollectors(host);
-            Resources.UnloadUnusedAssets();
+            IServiceScope scope = host.CreateScope();
+
+            RootCollector gameDataCollector = scope.ServiceProvider.GetRequiredService<RootCollector>();
+            gameDataCollector.CollectAndRegisterBaseGameData();
 
             RootPatcher patcher = host.GetRequiredService<RootPatcher>();
             patcher.RunAllTopLevelPatchers();
+
+            scope.Dispose();
+            Resources.UnloadUnusedAssets();
         }
         catch (Exception e)
         {
@@ -61,13 +66,5 @@ internal static class Entry
                 $"{nameof(VenusRootLoader)}.{nameof(Entry)}",
                 LogLevel.Critical);
         }
-    }
-
-    private static void RunAllCollectors(IServiceProvider host)
-    {
-        IServiceScope scope = host.CreateScope();
-        RootCollector gameDataCollector = scope.ServiceProvider.GetRequiredService<RootCollector>();
-        gameDataCollector.CollectAndRegisterBaseGameData();
-        scope.Dispose();
     }
 }

@@ -2,6 +2,8 @@ using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using System.IO.Abstractions;
 using VenusRootLoader.Api;
+using VenusRootLoader.Api.Leaves;
+using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
@@ -11,6 +13,13 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     private readonly BudLoaderContext _budLoaderContext;
     private readonly IFileSystem _fileSystem;
     private readonly Crc32Cache _crc32Cache;
+    private readonly ILeavesRegistry<AnimIdLeaf> _animIdLeavesRegistry;
+
+    private AssetsFile VenusRootLoaderAssetsFile { get; }
+    private AssetBundleFile VenusRootLoaderAssetBundleFile { get; }
+    private AssetTypeValueField ControllerPrototype { get; }
+    private AssetTypeValueField ClipPrototype { get; }
+    private AssetTypeValueField BlendTreeConstantPrototype { get; }
 
     public AssetsManager AssetsManager { get; } = new()
     {
@@ -32,16 +41,19 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         GameExecutionContext gameExecutionContext,
         BudLoaderContext budLoaderContext,
         IFileSystem fileSystem,
-        Crc32Cache crc32Cache)
+        Crc32Cache crc32Cache,
+        ILeavesRegistry<AnimIdLeaf> animIdLeavesRegistry)
     {
         _gameExecutionContext = gameExecutionContext;
         _budLoaderContext = budLoaderContext;
         _fileSystem = fileSystem;
         _crc32Cache = crc32Cache;
+        _animIdLeavesRegistry = animIdLeavesRegistry;
 
         string gameBundlePath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "data.unity3d");
         string gameManagedDirectoryPath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "Managed");
         string classDataTpkPath = _fileSystem.Path.Combine(_budLoaderContext.LoaderPath, "classdata.tpk");
+
         AssetsManager.LoadClassPackage(classDataTpkPath);
 
         BundleFileInstance bundleInstance = AssetsManager.LoadBundleFile(gameBundlePath);
@@ -54,10 +66,68 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         AssetsManager.LoadClassDatabaseFromPackage(globalManagersFileInstance.file.Metadata.UnityVersion);
         AssetsManager.MonoTempGenerator = new MonoCecilTempGenerator(gameManagedDirectoryPath);
 
+        VenusRootLoaderAssetsFile = new()
+        {
+            Header = new()
+            {
+                MetadataSize = 0,
+                FileSize = 0,
+                Version = ResourcesAssetsFileInstance.file.Header.Version,
+                DataOffset = 0,
+                Endianness = false
+            },
+            Metadata = new()
+            {
+                UnityVersion = ResourcesAssetsFileInstance.file.Metadata.UnityVersion,
+                TargetPlatform = ResourcesAssetsFileInstance.file.Metadata.TargetPlatform,
+                TypeTreeEnabled = ResourcesAssetsFileInstance.file.Metadata.TypeTreeEnabled,
+                TypeTreeTypes =
+                [
+                    .. ResourcesAssetsFileInstance.file.Metadata.TypeTreeTypes
+                        .Where(x => x.TypeId is (int)AssetClassID.AnimatorController or (int)AssetClassID.AnimationClip)
+                ],
+                AssetInfos = [],
+                ScriptTypes = [],
+                Externals =
+                [
+                    new()
+                    {
+                        VirtualAssetPathName = "",
+                        Guid = default,
+                        Type = AssetsFileExternalType.Normal,
+                        PathName = ResourcesAssetsFileInstance.name
+                    }
+                ],
+                RefTypes = ResourcesAssetsFileInstance.file.Metadata.RefTypes,
+                UserInformation = ResourcesAssetsFileInstance.file.Metadata.UserInformation
+            }
+        };
+
+        AssetBundleDirectoryInfo bundleDirectoryInfo = AssetBundleDirectoryInfo.Create("VenusRootLoader.assets", true);
+        bundleDirectoryInfo.SetNewData(VenusRootLoaderAssetsFile);
+
+        VenusRootLoaderAssetBundleFile = new()
+        {
+            Header = new()
+            {
+                Signature = bundleInstance.file.Header.Signature,
+                Version = bundleInstance.file.Header.Version,
+                GenerationVersion = bundleInstance.file.Header.GenerationVersion,
+                EngineVersion = bundleInstance.file.Header.EngineVersion,
+                FileStreamHeader = new() { Flags = AssetBundleFSHeaderFlags.HasDirectoryInfo }
+            },
+            BlockAndDirInfo = new() { DirectoryInfos = [bundleDirectoryInfo] },
+            DataIsCompressed = false
+        };
+
         AssetFileInfo resourceManager =
             globalManagersFileInstance.file.GetAssetsOfType(AssetClassID.ResourceManager)[0];
         AssetTypeValueField resourceManagerBaseField =
             AssetsManager.GetBaseField(globalManagersFileInstance, resourceManager);
+
+        long pathIdBeeController = -1;
+        long pathIdBeeIdleClip = -1;
+
         AssetTypeValueField resourcesContainers = resourceManagerBaseField["m_Container.Array"];
         foreach (AssetTypeValueField resourceContainer in resourcesContainers)
         {
@@ -69,13 +139,97 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 ResourcesPathIdByResourcesPath[path] = [pPtr.PathId];
 
             ResourcesPathByPathId[pPtr.PathId] = path;
+
+            if (path == "animationcontrollers/bee/bee")
+                pathIdBeeController = pPtr.PathId;
+            else if (path == "animationcontrollers/bee/idle")
+                pathIdBeeIdleClip = pPtr.PathId;
         }
+
+        AssetTypeValueField beeController = AssetsManager.GetBaseField(
+            ResourcesAssetsFileInstance,
+            pathIdBeeController);
+        AssetTypeValueField beeControllerClone = beeController.Clone();
+        BlendTreeConstantPrototype = MakeBlendTreeConstantPrototype(beeControllerClone).Clone();
+        ControllerPrototype = MakeControllerPrototype(beeControllerClone);
+
+        AssetTypeValueField beeIdleClipBaseField = AssetsManager.GetBaseField(
+            ResourcesAssetsFileInstance,
+            pathIdBeeIdleClip);
+        ClipPrototype = MakeClipPrototype(beeIdleClipBaseField.Clone());
 
         _crc32Cache.Init(AssetsManager, ResourcesAssetsFileInstance);
     }
 
+    private static AssetTypeValueField MakeBlendTreeConstantPrototype(AssetTypeValueField beeControllerClone)
+    {
+        return beeControllerClone["m_Controller"]["m_StateMachineArray"]["Array"][0]["data"]
+            ["m_StateConstantArray"]["Array"][0]["data"]
+            ["m_BlendTreeConstantArray"]["Array"][0];
+    }
+
+    private static AssetTypeValueField MakeControllerPrototype(AssetTypeValueField controllerBaseField)
+    {
+        controllerBaseField["m_Name"].AsString = "";
+        controllerBaseField["m_TOS"]["Array"].Children.Clear();
+        controllerBaseField["m_ControllerSize"].AsUInt = 592;
+        AssetTypeValueField controller = controllerBaseField["m_Controller"];
+        controller["m_Values"]["data"]["m_ValueArray"]["Array"].Children.Clear();
+        AssetTypeValueField defaultValuesData = controller["m_DefaultValues"]["data"];
+        defaultValuesData["m_FloatValues"]["Array"].Children.Clear();
+        defaultValuesData["m_IntValues"]["Array"].Children.Clear();
+        defaultValuesData["m_BoolValues"]["Array"].Children.Clear();
+        controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"].Children.Clear();
+        controllerBaseField["m_AnimationClips"]["Array"].Children.Clear();
+        return controllerBaseField;
+    }
+
+    private static AssetTypeValueField MakeClipPrototype(AssetTypeValueField clipBaseField)
+    {
+        clipBaseField["m_Name"].AsString = "";
+        clipBaseField["m_MuscleClipSize"].AsUInt = 0;
+        clipBaseField["m_HasGenericRootTransform"].AsBool = false;
+        clipBaseField["m_Events"]["Array"].Children.Clear();
+
+        AssetTypeValueField clipBindings = clipBaseField["m_ClipBindingConstant"];
+        clipBindings["genericBindings"]["Array"].Children.Clear();
+        clipBindings["pptrCurveMapping"]["Array"].Children.Clear();
+
+        AssetTypeValueField muscleClip = clipBaseField["m_MuscleClip"];
+        AssetTypeValueField averageSpeed = muscleClip["m_AverageSpeed"];
+        averageSpeed["x"].AsFloat = float.NaN;
+        averageSpeed["y"].AsFloat = float.NaN;
+        averageSpeed["z"].AsFloat = float.NaN;
+        muscleClip["m_StopTime"].AsFloat = 0f;
+        muscleClip["m_AverageAngularSpeed"].AsFloat = float.NaN;
+        muscleClip["m_ValueArrayDelta"]["Array"].Children.Clear();
+        muscleClip["m_LoopTime"].AsBool = true;
+
+        AssetTypeValueField clipData = muscleClip["m_Clip"]["data"];
+        AssetTypeValueField streamedClip = clipData["m_StreamedClip"];
+        streamedClip["data"]["Array"].Children.Clear();
+        streamedClip["curveCount"].AsUInt = 0;
+
+        clipData["m_ConstantClip"]["data"]["Array"].Children.Clear();
+
+        AssetTypeValueField denseClip = clipData["m_DenseClip"];
+        denseClip["m_FrameCount"].AsInt = 0;
+        denseClip["m_SampleRate"].AsFloat = 0;
+        denseClip["m_BeginTime"].AsFloat = 0;
+        return clipBaseField;
+    }
+
     public void Dispose()
     {
+        SerializeAllControllersToAssetBundle();
+        FinalizeAssetBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, "VenusRootLoader.assets"));
         AssetsManager.UnloadAll(true);
+    }
+
+    private void FinalizeAssetBundle(string filePath)
+    {
+        AssetsFileWriter writer = new(filePath);
+        VenusRootLoaderAssetBundleFile.Write(writer);
+        writer.Close();
     }
 }

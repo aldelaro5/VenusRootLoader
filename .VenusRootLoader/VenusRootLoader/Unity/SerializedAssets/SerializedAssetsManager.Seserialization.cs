@@ -155,7 +155,7 @@ internal sealed partial class SerializedAssetsManager
                     : 0;
                 return new()
                 {
-                    FileId = 0, //1,
+                    FileId = 1,
                     PathId = ResourcesPathIdByResourcesPath[resourcesLoader.ResourcesPath][
                         resourcesArrayIndex]
                 };

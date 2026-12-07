@@ -50,10 +50,12 @@ public sealed class EditableAnimatorCondition
         return editableStateTransitionCondition;
     }
 
-    // internal void SerializeToUnity(AssetTypeValueField conditionData)
-    // {
-    //     conditionData["m_EventID"].AsUInt = Crc32Algorithm.HashUtf8(Parameter.Name);
-    //     conditionData["m_ConditionMode"].AsInt = (int)Mode;
-    //     conditionData["m_EventThreshold"].AsFloat = FloatValueThreshold;
-    // }
+    internal void SerializeToUnity(
+        AssetTypeValueField conditionData,
+        Dictionary<EditableAnimatorParameter, string> parametersToNames)
+    {
+        conditionData["m_EventID"].AsUInt = Crc32Algorithm.HashUtf8(parametersToNames[Parameter]);
+        conditionData["m_ConditionMode"].AsInt = (int)Mode;
+        conditionData["m_EventThreshold"].AsFloat = FloatValueThreshold;
+    }
 }

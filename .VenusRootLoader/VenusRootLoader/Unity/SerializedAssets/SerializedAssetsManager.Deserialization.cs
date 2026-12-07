@@ -35,7 +35,7 @@ internal sealed partial class SerializedAssetsManager
     {
         AssetTypeValueField controllerBaseField = AssetsManager.GetBaseField(assetsFileInstance, controllerPathId);
         string name = controllerBaseField["m_Name"].AsString;
-        EditableAnimatorController editableController = new(name) { OriginalPathId = controllerPathId };
+        EditableAnimatorController editableController = new() { OriginalPathId = controllerPathId };
 
         Dictionary<uint, string> tosEntries = new();
         AssetTypeValueField tos = controllerBaseField["m_TOS"]["Array"];

@@ -17,6 +17,7 @@ using VenusRootLoader.Patching.Logic.LeavesSupport;
 using VenusRootLoader.Patching.Logic.LimitsRemoval;
 using VenusRootLoader.Patching.PostBudLoading;
 using VenusRootLoader.Patching.Resources;
+using VenusRootLoader.Patching.Resources.AnimatorControllerPatchers;
 using VenusRootLoader.Patching.Resources.AudioClipPatchers;
 using VenusRootLoader.Patching.Resources.PrefabPatchers;
 using VenusRootLoader.Patching.Resources.SpritesPatchers;
@@ -259,6 +260,7 @@ internal static class Startup
         services.AddSingleton<IResourcesTypePatcher<TextAsset>, RootTextAssetPatcher>();
         services.AddSingleton<IResourcesTypePatcher<AudioClip>, RootAudioClipPatcher>();
         services.AddSingleton<IResourcesTypePatcher<Object>, RootPrefabPatcher>();
+        services.AddSingleton<IResourcesTypePatcher<RuntimeAnimatorController>, RootAnimatorControllerPatcher>();
         services.AddSingleton<IResourcesArrayTypePatcher<Sprite>, RootSpritesArrayPatcher>();
         services.AddSingleton<IResourcesArrayTypePatcher<AudioClip>, RootAudioClipsArrayPatcher>();
 

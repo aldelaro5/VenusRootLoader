@@ -6,7 +6,7 @@ namespace VenusRootLoader.Utility;
 /// </summary>
 internal static class ResourcesPaths
 {
-    internal const string RootAnimatorControllerdPathPrefix = "AnimationControllers/";
+    internal const string RootAnimatorControllersPathPrefix = "AnimationControllers/";
     internal const string RootAudioPathPrefix = "Audio/";
     internal const string RootDataPathPrefix = "Data/";
     internal const string RootFontdPathPrefix = "Fonts/";

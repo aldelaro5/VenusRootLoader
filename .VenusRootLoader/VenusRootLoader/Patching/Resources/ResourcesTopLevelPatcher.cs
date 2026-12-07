@@ -19,6 +19,7 @@ internal sealed class ResourcesTopLevelPatcher : ITopLevelPatcher
     private readonly IResourcesTypePatcher<TextAsset> _textAssetPatcher;
     private readonly IResourcesTypePatcher<AudioClip> _audioClipPatcher;
     private readonly IResourcesTypePatcher<Object> _prefabPatcher;
+    private readonly IResourcesTypePatcher<RuntimeAnimatorController> _animatorControllerPatcher;
     private readonly IResourcesArrayTypePatcher<Sprite> _spriteArrayPatcher;
     private readonly IResourcesArrayTypePatcher<AudioClip> _audioClipArrayPatcher;
 
@@ -26,14 +27,16 @@ internal sealed class ResourcesTopLevelPatcher : ITopLevelPatcher
         IResourcesTypePatcher<TextAsset> textAssetPatcher,
         IResourcesTypePatcher<AudioClip> audioClipPatcher,
         IResourcesTypePatcher<Object> prefabPatcher,
+        IResourcesTypePatcher<RuntimeAnimatorController> animatorControllerPatcher,
         IResourcesArrayTypePatcher<Sprite> spriteArrayPatcher,
         IResourcesArrayTypePatcher<AudioClip> audioClipArrayPatcher)
     {
         _instance = this;
         _textAssetPatcher = textAssetPatcher;
-        _spriteArrayPatcher = spriteArrayPatcher;
-        _prefabPatcher = prefabPatcher;
         _audioClipPatcher = audioClipPatcher;
+        _prefabPatcher = prefabPatcher;
+        _animatorControllerPatcher = animatorControllerPatcher;
+        _spriteArrayPatcher = spriteArrayPatcher;
         _audioClipArrayPatcher = audioClipArrayPatcher;
     }
 
@@ -55,6 +58,8 @@ internal sealed class ResourcesTopLevelPatcher : ITopLevelPatcher
             result = _instance._audioClipPatcher.PatchResource(path, (AudioClip)result);
         if (systemTypeInstance == typeof(Object))
             result = _instance._prefabPatcher.PatchResource(path, (GameObject)result);
+        if (systemTypeInstance == typeof(RuntimeAnimatorController))
+            result = _instance._animatorControllerPatcher.PatchResource(path, (RuntimeAnimatorController)result);
     }
 
     [SuppressMessage("ReSharper", "CoVariantArrayConversion")]

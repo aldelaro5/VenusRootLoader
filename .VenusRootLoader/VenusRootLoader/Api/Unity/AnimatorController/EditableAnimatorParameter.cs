@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using VenusRootLoader.LeavesInternals;
 using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
@@ -38,7 +39,7 @@ public closed class EditableAnimatorParameter
         IDictionary<uint, string> tosEntries)
     {
         uint crc32Name = Crc32Algorithm.HashUtf8(name);
-        tosEntries.Add(crc32Name, name);
+        tosEntries[crc32Name] = name;
         parameterData["m_ID"].AsUInt = crc32Name;
         switch (this)
         {
@@ -66,7 +67,7 @@ public closed class EditableAnimatorParameter
                 break;
         }
     }
-};
+}
 
 public sealed class EditableBoolAnimatorParameter : EditableAnimatorParameter
 {

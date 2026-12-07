@@ -16,7 +16,7 @@ internal sealed partial class SerializedAssetsManager
                 continue;
 
             AssetTypeValueField newController = ControllerPrototype.Clone();
-            SerializeControllerToUnity(animIdLeaf.DefaultAnimatorController, newController);
+            SerializeControllerToUnity(animIdLeaf.NamedId, animIdLeaf.DefaultAnimatorController, newController);
             AssetFileInfo newFileInfo = AssetFileInfo.Create(
                 VenusRootLoaderAssetsFile,
                 animIdLeaf.DefaultAnimatorController.OriginalPathId,
@@ -27,11 +27,12 @@ internal sealed partial class SerializedAssetsManager
         }
     }
 
-    private static void SerializeControllerToUnity(
+    private void SerializeControllerToUnity(
+        string namedId,
         EditableAnimatorController editableController,
         AssetTypeValueField newController)
     {
-        newController["m_Name"].AsString = editableController.NamedId;
+        newController["m_Name"].AsString = namedId;
         newController["m_ControllerSize"].AsUInt =
             (uint)(592 + editableController.AnimationStates.Sum(x =>
                            (x.Value.Clip is not null ? 296 : 144) +
@@ -68,26 +69,30 @@ internal sealed partial class SerializedAssetsManager
 
         AssetTypeValueField states =
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
-        Dictionary<EditableAnimatorState, int> statesToIndex = editableController.AnimationStates.Values
+        Dictionary<EditableAnimatorState, (uint Index, string Name)> statesToIdentifiers = editableController
+            .AnimationStates
             .Select((x, i) => new
             {
                 x,
                 i
             })
-            .ToDictionary(x => x.x, x => x.i);
+            .ToDictionary(x => x.x.Value, x => ((uint)x.i, x.x.Key));
+        Dictionary<EditableAnimatorParameter, string> parametersToNames = editableController
+            .Parameters
+            .ToDictionary(x => x.Value, x => x.Key);
         List<EditableAnimationClip> orderedClips = [];
-        foreach (EditableAnimatorState state in editableController.AnimationStates.Values)
+        foreach (KeyValuePair<string, EditableAnimatorState> state in editableController.AnimationStates)
         {
             AssetTypeValueField stateData = ValueBuilder.DefaultValueFieldFromArrayTemplate(states);
-            // state.SerializeStateToUnity(
-            //     stateData["data"],
-            //     statesToIndex,
-            //     blendTreeConstantPrototype,
-            //     tos,
-            //     orderedClips,
-            //     clipPrototype,
-            //     newFile,
-            //     classDatabaseFile);
+            state.Value.SerializeToUnity(
+                state.Key,
+                stateData["data"],
+                statesToIdentifiers,
+                parametersToNames,
+                BlendTreeConstantPrototype,
+                tosEntries,
+                orderedClips,
+                SerializeClipToUnity);
             states.Children.Add(stateData);
         }
 
@@ -108,5 +113,19 @@ internal sealed partial class SerializedAssetsManager
             newEntry["second"].AsString = tosEntry.Value;
             tos.Children.Add(newEntry);
         }
+    }
+
+    private void SerializeClipToUnity(EditableAnimationClip editableClip)
+    {
+        AssetTypeValueField newClip = ClipPrototype.Clone();
+
+
+        AssetFileInfo newFileInfo = AssetFileInfo.Create(
+            VenusRootLoaderAssetsFile,
+            editableClip.OriginalPathId,
+            (int)AssetClassID.AnimationClip,
+            AssetsManager.ClassDatabase);
+        newFileInfo.SetNewData(newClip);
+        VenusRootLoaderAssetsFile.AssetInfos.Add(newFileInfo);
     }
 }

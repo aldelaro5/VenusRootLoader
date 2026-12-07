@@ -12,8 +12,8 @@ namespace VenusRootLoader.Unity.AssetLoading;
 internal sealed class AssetLoaderFromResources<TObject> : IAssetLoader<TObject>
     where TObject : Object
 {
-    private readonly string _resourcesPath;
-    private readonly int? _arrayIndex;
+    internal string ResourcesPath { get; }
+    internal int? ArrayIndex { get; }
 
     /// <summary>
     /// Creates a lazily loaded asset that will be loaded from the base game's resources.
@@ -21,8 +21,8 @@ internal sealed class AssetLoaderFromResources<TObject> : IAssetLoader<TObject>
     /// <param name="resourcesPath">The path within the base game resources to pull the asset from. If the asset doesn't exist, <see cref="LoadAsset"/> will throw an exception when called.</param>
     internal AssetLoaderFromResources(string resourcesPath)
     {
-        _resourcesPath = resourcesPath;
-        _arrayIndex = null;
+        ResourcesPath = resourcesPath;
+        ArrayIndex = null;
     }
 
     /// <summary>
@@ -32,31 +32,31 @@ internal sealed class AssetLoaderFromResources<TObject> : IAssetLoader<TObject>
     /// <param name="arrayIndex">The index of the asset array to pull the asset from.</param>
     internal AssetLoaderFromResources(string resourcesPath, int arrayIndex)
     {
-        _resourcesPath = resourcesPath;
-        _arrayIndex = arrayIndex;
+        ResourcesPath = resourcesPath;
+        ArrayIndex = arrayIndex;
     }
 
     public TObject LoadAsset()
     {
-        if (_arrayIndex is null)
+        if (ArrayIndex is null)
         {
             TObject? asset = (TObject?)DmdICalls.UnityEngineResourcesLoad.Unpatched.Invoke(
                 null,
-                [_resourcesPath, typeof(TObject)]);
+                [ResourcesPath, typeof(TObject)]);
             if (asset == null)
-                ThrowHelper.ThrowInvalidOperationException($"The resource at {_resourcesPath} does not exist.");
+                ThrowHelper.ThrowInvalidOperationException($"The resource at {ResourcesPath} does not exist.");
             return asset;
         }
 
         Object[]? assetArray = (Object[]?)DmdICalls.UnityEngineResourcesLoadAll.Unpatched.Invoke(
             null,
-            [_resourcesPath, typeof(TObject)]);
-        if (assetArray is null || assetArray.Length <= _arrayIndex)
+            [ResourcesPath, typeof(TObject)]);
+        if (assetArray is null || assetArray.Length <= ArrayIndex)
         {
             ThrowHelper.ThrowInvalidOperationException(
-                $"The resource at {_resourcesPath} - array index {_arrayIndex} does not exist.");
+                $"The resource at {ResourcesPath} - array index {ArrayIndex} does not exist.");
         }
 
-        return (TObject)assetArray[_arrayIndex.Value];
+        return (TObject)assetArray[ArrayIndex.Value];
     }
 }

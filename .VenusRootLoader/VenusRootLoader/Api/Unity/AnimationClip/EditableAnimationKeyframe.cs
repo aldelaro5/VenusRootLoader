@@ -1,4 +1,6 @@
+using AssetsTools.NET;
 using UnityEngine;
+using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip;
 
@@ -18,19 +20,19 @@ public sealed class EditableAnimationKeyframeFloat
         Value = value;
     }
 
-    // internal void AddDataToStreamedFrames(
-    //     int baseBindingIndex,
-    //     List<StreamedCurveKey> streamedCurveKeys)
-    // {
-    //     streamedCurveKeys.Add(
-    //         new()
-    //         {
-    //             BindingIndex = (uint)baseBindingIndex,
-    //             InSlope = InSlope,
-    //             OutSlope = OutSlope,
-    //             Value = Value
-    //         });
-    // }
+    internal void AddDataToStreamedFrames(
+        int baseBindingIndex,
+        List<SerializedAssetsManager.StreamedCurveKey> streamedCurveKeys)
+    {
+        streamedCurveKeys.Add(
+            new()
+            {
+                BindingIndex = (uint)baseBindingIndex,
+                InSlope = InSlope,
+                OutSlope = OutSlope,
+                Value = Value
+            });
+    }
 }
 
 public sealed class EditableAnimationKeyframeVector
@@ -49,22 +51,22 @@ public sealed class EditableAnimationKeyframeVector
         Value = value;
     }
 
-    // internal void AddDataToStreamedFrames(
-    //     int baseBindingIndex,
-    //     List<StreamedCurveKey> streamedCurveKeys)
-    // {
-    //     for (int j = 0; j < 3; j++)
-    //     {
-    //         streamedCurveKeys.Add(
-    //             new()
-    //             {
-    //                 BindingIndex = (uint)(baseBindingIndex + j),
-    //                 InSlope = InSlope[j],
-    //                 OutSlope = OutSlope[j],
-    //                 Value = Value[j]
-    //             });
-    //     }
-    // }
+    internal void AddDataToStreamedFrames(
+        int baseBindingIndex,
+        List<SerializedAssetsManager.StreamedCurveKey> streamedCurveKeys)
+    {
+        for (int j = 0; j < 3; j++)
+        {
+            streamedCurveKeys.Add(
+                new()
+                {
+                    BindingIndex = (uint)(baseBindingIndex + j),
+                    InSlope = InSlope[j],
+                    OutSlope = OutSlope[j],
+                    Value = Value[j]
+                });
+        }
+    }
 }
 
 public sealed class EditableAnimationKeyframeAsset
@@ -77,20 +79,21 @@ public sealed class EditableAnimationKeyframeAsset
         Value = value;
     }
 
-    // internal void AddDataToStreamedFrames(
-    //     int baseBindingIndex,
-    //     List<StreamedCurveKey> streamedCurveKeys,
-    //     List<AssetPPtr> pPtrMapping)
-    // {
-    //     StreamedCurveKey newCurveKey = new()
-    //     {
-    //         BindingIndex = (uint)baseBindingIndex,
-    //         InSlope = 0,
-    //         OutSlope = 0,
-    //         Value = pPtrMapping.Count
-    //     };
-    //     streamedCurveKeys.Add(newCurveKey);
-    //     pPtrMapping.Add(Value);
-    //     MappedValue = newCurveKey.Value;
-    // }
+    internal void AddDataToStreamedFrames(
+        int baseBindingIndex,
+        List<SerializedAssetsManager.StreamedCurveKey> streamedCurveKeys,
+        List<AssetPPtr> pPtrMapping,
+        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+    {
+        SerializedAssetsManager.StreamedCurveKey newCurveKey = new()
+        {
+            BindingIndex = (uint)baseBindingIndex,
+            InSlope = 0,
+            OutSlope = 0,
+            Value = pPtrMapping.Count
+        };
+        streamedCurveKeys.Add(newCurveKey);
+        pPtrMapping.Add(convertAssetLoaderToPPtr(Value));
+        MappedValue = newCurveKey.Value;
+    }
 }

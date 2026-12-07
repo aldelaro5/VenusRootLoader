@@ -34,7 +34,6 @@ internal sealed partial class SerializedAssetsManager
         long controllerPathId)
     {
         AssetTypeValueField controllerBaseField = AssetsManager.GetBaseField(assetsFileInstance, controllerPathId);
-        string name = controllerBaseField["m_Name"].AsString;
         EditableAnimatorController editableController = new() { OriginalPathId = controllerPathId };
 
         Dictionary<uint, string> tosEntries = new();

@@ -11,7 +11,6 @@ using VenusRootLoader.Api.Leaves.MapEntities;
 using VenusRootLoader.Extensions;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
-using VenusRootLoader.Unity;
 using VenusRootLoader.Unity.AssetLoading;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;

@@ -103,13 +103,13 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
                 break;
             case FieldCurveBindingType.MidPos:
                 long midPosPathId = monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.MidPos)];
-                script["m_FileID"].AsInt = 0; //2;
+                script["m_FileID"].AsInt = 2;
                 script["m_PathID"].AsLong = midPosPathId;
                 break;
             case FieldCurveBindingType.SpriteBounce:
                 long spriteBouncePathId =
                     monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.SpriteBounce)];
-                script["m_FileID"].AsInt = 0; //2;
+                script["m_FileID"].AsInt = 2;
                 script["m_PathID"].AsLong = spriteBouncePathId;
                 break;
             default:

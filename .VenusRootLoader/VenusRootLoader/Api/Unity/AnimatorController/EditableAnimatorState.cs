@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using UnityEngine;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Utility;
 
@@ -41,7 +42,7 @@ public sealed class EditableAnimatorState
         AssetTypeValueField blendTreeConstantPrototype,
         IDictionary<uint, string> tosEntries,
         List<EditableAnimationClip> orderedClips,
-        Action<EditableAnimationClip> serializeClipToUnity)
+        Action<EditableAnimationClip> serializeAndAddClipToUnity)
     {
         uint crc32Name = Crc32Algorithm.HashUtf8(name);
         string statePath = $"Base Layer.{name}";
@@ -64,7 +65,7 @@ public sealed class EditableAnimatorState
 
         if (Clip is not null)
         {
-            serializeClipToUnity(Clip);
+            serializeAndAddClipToUnity(Clip);
 
             AssetTypeValueField blendTreeConstantArray = stateData["m_BlendTreeConstantArray"]["Array"];
             AssetTypeValueField blendTreeConstantClone = blendTreeConstantPrototype.Clone();

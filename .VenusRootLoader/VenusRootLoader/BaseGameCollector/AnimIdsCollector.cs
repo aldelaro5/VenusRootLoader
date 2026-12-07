@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
-using VenusRootLoader.Unity;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 

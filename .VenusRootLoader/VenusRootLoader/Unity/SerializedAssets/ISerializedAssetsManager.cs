@@ -8,9 +8,7 @@ internal interface ISerializedAssetsManager : IDisposable
 {
     AssetsManager AssetsManager { get; }
     AssetsFileInstance ResourcesAssetsFileInstance { get; }
-    AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
     Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; }
-    Dictionary<long, string> ResourcesPathByPathId { get; }
 
     EditableAnimatorController ReadControllerFromSerialized(
         AssetsFileInstance assetsFileInstance,

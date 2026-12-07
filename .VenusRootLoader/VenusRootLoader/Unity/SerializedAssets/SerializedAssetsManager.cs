@@ -9,10 +9,10 @@ namespace VenusRootLoader.Unity.SerializedAssets;
 
 internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 {
-    private readonly GameExecutionContext _gameExecutionContext;
     private readonly BudLoaderContext _budLoaderContext;
     private readonly IFileSystem _fileSystem;
     private readonly Crc32Cache _crc32Cache;
+    private readonly MonoScriptCache _monoScriptCache;
     private readonly ILeavesRegistry<AnimIdLeaf> _animIdLeavesRegistry;
 
     private AssetsFile VenusRootLoaderAssetsFile { get; }
@@ -42,16 +42,17 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         BudLoaderContext budLoaderContext,
         IFileSystem fileSystem,
         Crc32Cache crc32Cache,
+        MonoScriptCache monoScriptCache,
         ILeavesRegistry<AnimIdLeaf> animIdLeavesRegistry)
     {
-        _gameExecutionContext = gameExecutionContext;
         _budLoaderContext = budLoaderContext;
         _fileSystem = fileSystem;
         _crc32Cache = crc32Cache;
+        _monoScriptCache = monoScriptCache;
         _animIdLeavesRegistry = animIdLeavesRegistry;
 
-        string gameBundlePath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "data.unity3d");
-        string gameManagedDirectoryPath = _fileSystem.Path.Combine(_gameExecutionContext.DataDir, "Managed");
+        string gameBundlePath = _fileSystem.Path.Combine(gameExecutionContext.DataDir, "data.unity3d");
+        string gameManagedDirectoryPath = _fileSystem.Path.Combine(gameExecutionContext.DataDir, "Managed");
         string classDataTpkPath = _fileSystem.Path.Combine(_budLoaderContext.LoaderPath, "classdata.tpk");
 
         AssetsManager.LoadClassPackage(classDataTpkPath);
@@ -96,6 +97,13 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                         Guid = default,
                         Type = AssetsFileExternalType.Normal,
                         PathName = ResourcesAssetsFileInstance.name
+                    },
+                    new()
+                    {
+                        VirtualAssetPathName = "",
+                        Guid = default,
+                        Type = AssetsFileExternalType.Normal,
+                        PathName = GlobalManagersAssetsFileInstance.name
                     }
                 ],
                 RefTypes = ResourcesAssetsFileInstance.file.Metadata.RefTypes,
@@ -159,6 +167,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         ClipPrototype = MakeClipPrototype(beeIdleClipBaseField.Clone());
 
         _crc32Cache.Init(AssetsManager, ResourcesAssetsFileInstance);
+        _monoScriptCache.Init(AssetsManager, GlobalManagersAssetsFileInstance);
     }
 
     private static AssetTypeValueField MakeBlendTreeConstantPrototype(AssetTypeValueField beeControllerClone)
@@ -222,7 +231,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     public void Dispose()
     {
         SerializeAllControllersToAssetBundle();
-        FinalizeAssetBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, "VenusRootLoader.assets"));
+        FinalizeAssetBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, "VenusRootLoader"));
         AssetsManager.UnloadAll(true);
     }
 

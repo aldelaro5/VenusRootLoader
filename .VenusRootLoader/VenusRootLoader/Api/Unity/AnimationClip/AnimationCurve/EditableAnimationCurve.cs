@@ -1,6 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
-using VenusRootLoader.Unity;
+using UnityEngine;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 
@@ -12,22 +12,28 @@ public closed class EditableAnimationCurve
     internal abstract IList<int> GetKeyFrameTimes();
 
     internal abstract Lazy<bool> IsConstantCurve { get; }
-    // internal abstract void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping);
-    // internal abstract void FillValueDeltas(AssetTypeValueField valueDeltasArray);
 
-    // internal abstract void AddKeyFramesToStreamedFrames(
-    //     int baseBindingIndex,
-    //     IDictionary<float, List<StreamedCurveKey>> streamedFrames,
-    //     List<AssetPPtr> pPtrMapping);
+    internal abstract void FillConstants(
+        AssetTypeValueField constantsArray,
+        List<AssetPPtr> pPtrMapping,
+        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr);
+
+    internal abstract void FillValueDeltas(AssetTypeValueField valueDeltasArray);
+
+    internal abstract void AddKeyFramesToStreamedFrames(
+        int baseBindingIndex,
+        IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
+        List<AssetPPtr> pPtrMapping,
+        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr);
 
     protected EditableAnimationCurve(string path) => GameObjectPath = path;
 
-    // internal virtual void SerializeBindingToUnity(AssetTypeValueField newBinding)
-    // {
-    //     newBinding["path"].AsUInt = string.IsNullOrEmpty(GameObjectPath)
-    //         ? 0
-    //         : Crc32Algorithm.HashUtf8(GameObjectPath);
-    // }
+    internal virtual void SerializeBindingToUnity(AssetTypeValueField newBinding, MonoScriptCache monoScriptCache)
+    {
+        newBinding["path"].AsUInt = string.IsNullOrEmpty(GameObjectPath)
+            ? 0
+            : Crc32Algorithm.HashUtf8(GameObjectPath);
+    }
 
     internal static EditableAnimationCurve ReadCurveFromSerialized(
         AssetsManager assetsManager,

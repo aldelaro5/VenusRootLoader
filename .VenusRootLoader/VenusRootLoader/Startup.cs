@@ -29,7 +29,6 @@ using VenusRootLoader.Persistence;
 using VenusRootLoader.Persistence.BaseGameSave;
 using VenusRootLoader.Persistence.BudsSave;
 using VenusRootLoader.Registry;
-using VenusRootLoader.Unity;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 using Object = UnityEngine.Object;
@@ -264,6 +263,7 @@ internal static class Startup
         services.AddSingleton<IResourcesArrayTypePatcher<AudioClip>, RootAudioClipsArrayPatcher>();
 
         services.AddScoped<Crc32Cache>();
+        services.AddScoped<MonoScriptCache>();
         services.AddScoped<ISerializedAssetsManager, SerializedAssetsManager>();
 
         services.AddScoped<IAssemblyCSharpDataCollector, AssemblyCSharpDataCollector>();

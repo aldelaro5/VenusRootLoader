@@ -1,5 +1,7 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using UnityEngine;
+using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
@@ -12,53 +14,63 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
 
     internal override Lazy<bool> IsConstantCurve => new(() => false);
 
-    // internal override void FillConstants(AssetTypeValueField constantsArray, List<AssetPPtr> pPtrMapping)
-    // {
-    //     AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
-    //     newConstant.AsFloat = pPtrMapping.Count;
-    //     pPtrMapping.Add(KeyFrames.Values[0].Value);
-    //     constantsArray.Children.Add(newConstant);
-    //     foreach (EditableAnimationKeyframeAsset keyFrame in KeyFrames.Values)
-    //         keyFrame.MappedValue = newConstant.AsFloat;
-    // }
+    internal override void FillConstants(
+        AssetTypeValueField constantsArray,
+        List<AssetPPtr> pPtrMapping,
+        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+    {
+        AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
+        newConstant.AsFloat = pPtrMapping.Count;
+        pPtrMapping.Add(convertAssetLoaderToPPtr(KeyFrames.Values[0].Value));
+        constantsArray.Children.Add(newConstant);
+        foreach (EditableAnimationKeyframeAsset keyFrame in KeyFrames.Values)
+            keyFrame.MappedValue = newConstant.AsFloat;
+    }
 
-    // internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
-    // {
-    //     AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
-    //     float start = KeyFrames.Values[0].MappedValue;
-    //     float stop = KeyFrames.Values[^1].MappedValue;
-    //     newValueDelta["m_Start"].AsFloat = start;
-    //     newValueDelta["m_Stop"].AsFloat = stop;
-    //     valueDeltasArray.Children.Add(newValueDelta);
-    // }
+    internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
+    {
+        AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
+        float start = KeyFrames.Values[0].MappedValue;
+        float stop = KeyFrames.Values[^1].MappedValue;
+        newValueDelta["m_Start"].AsFloat = start;
+        newValueDelta["m_Stop"].AsFloat = stop;
+        valueDeltasArray.Children.Add(newValueDelta);
+    }
 
-    // internal override void AddKeyFramesToStreamedFrames(
-    //     int baseBindingIndex,
-    //     IDictionary<float, List<StreamedCurveKey>> streamedFrames,
-    //     List<AssetPPtr> pPtrMapping)
-    // {
-    //     foreach (KeyValuePair<int, EditableAnimationKeyframePPtr> keyframePPtr in KeyFrames)
-    //     {
-    //         float timeInSeconds = keyframePPtr.Key / 60f;
-    //         if (!streamedFrames.TryGetValue(timeInSeconds, out List<StreamedCurveKey>? keyFrames))
-    //         {
-    //             streamedFrames[timeInSeconds] = [];
-    //             keyFrames = streamedFrames[timeInSeconds];
-    //         }
-    //
-    //         keyframePPtr.Value.AddDataToStreamedFrames(baseBindingIndex, keyFrames, pPtrMapping);
-    //     }
-    // }
-    //
-    // internal override void SerializeBindingToUnity(AssetTypeValueField newBinding)
-    // {
-    //     base.SerializeBindingToUnity(newBinding);
-    //     newBinding["attribute"].AsUInt = 0;
-    //     AssetTypeValueField script = newBinding["script"];
-    //     script["m_FileID"].AsInt = 0;
-    //     script["m_PathID"].AsLong = 0;
-    //     newBinding["typeID"].AsInt = (int)AssetClassID.SpriteRenderer;
-    //     newBinding["customType"].AsByte = 23;
-    //     newBinding["isPPtrCurve"].AsBool = true;
-    // }
+    internal override void AddKeyFramesToStreamedFrames(
+        int baseBindingIndex,
+        IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
+        List<AssetPPtr> pPtrMapping,
+        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+    {
+        foreach (KeyValuePair<int, EditableAnimationKeyframeAsset> keyframePPtr in KeyFrames)
+        {
+            float timeInSeconds = keyframePPtr.Key / 60f;
+            if (!streamedFrames.TryGetValue(
+                    timeInSeconds,
+                    out List<SerializedAssetsManager.StreamedCurveKey>? keyFrames))
+            {
+                streamedFrames[timeInSeconds] = [];
+                keyFrames = streamedFrames[timeInSeconds];
+            }
+
+            keyframePPtr.Value.AddDataToStreamedFrames(
+                baseBindingIndex,
+                keyFrames,
+                pPtrMapping,
+                convertAssetLoaderToPPtr);
+        }
+    }
+
+    internal override void SerializeBindingToUnity(AssetTypeValueField newBinding, MonoScriptCache monoScriptCache)
+    {
+        base.SerializeBindingToUnity(newBinding, monoScriptCache);
+        newBinding["attribute"].AsUInt = 0;
+        AssetTypeValueField script = newBinding["script"];
+        script["m_FileID"].AsInt = 0;
+        script["m_PathID"].AsLong = 0;
+        newBinding["typeID"].AsInt = (int)AssetClassID.SpriteRenderer;
+        newBinding["customType"].AsByte = 23;
+        newBinding["isPPtrCurve"].AsBool = true;
+    }
 }

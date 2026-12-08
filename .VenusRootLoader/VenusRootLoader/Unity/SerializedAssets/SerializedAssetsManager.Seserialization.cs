@@ -31,12 +31,12 @@ internal sealed partial class SerializedAssetsManager
             AssetTypeValueField newController = ControllerPrototype.Clone();
             SerializeControllerToUnity(animIdLeaf.NamedId, animIdLeaf.DefaultAnimatorController, newController);
             AssetFileInfo newFileInfo = AssetFileInfo.Create(
-                VenusRootLoaderAssetsFile,
+                VenusRootLoaderAssetsFileInstance.file,
                 animIdLeaf.DefaultAnimatorController.OriginalPathId,
                 (int)AssetClassID.AnimatorController,
                 AssetsManager.ClassDatabase)!;
             newFileInfo.SetNewData(newController);
-            VenusRootLoaderAssetsFile.AssetInfos.Add(newFileInfo);
+            VenusRootLoaderAssetsFileInstance.file.AssetInfos.Add(newFileInfo);
         }
     }
 
@@ -134,12 +134,12 @@ internal sealed partial class SerializedAssetsManager
         SerializeClipToUnity(newClip, editableClip);
 
         AssetFileInfo newFileInfo = AssetFileInfo.Create(
-            VenusRootLoaderAssetsFile,
+            VenusRootLoaderAssetsFileInstance.file,
             editableClip.OriginalPathId,
             (int)AssetClassID.AnimationClip,
             AssetsManager.ClassDatabase);
         newFileInfo.SetNewData(newClip);
-        VenusRootLoaderAssetsFile.AssetInfos.Add(newFileInfo);
+        VenusRootLoaderAssetsFileInstance.file.AssetInfos.Add(newFileInfo);
     }
 
     private AssetPPtr ConvertAssetLoaderToPPtr(IAssetLoader<Sprite>? assetLoader)

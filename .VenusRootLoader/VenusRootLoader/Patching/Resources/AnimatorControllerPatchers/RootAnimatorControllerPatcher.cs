@@ -56,9 +56,6 @@ internal sealed class RootAnimatorControllerPatcher : IResourcesTypePatcher<Runt
         return original;
     }
 
-    private RuntimeAnimatorController PatchAnimIdController(string path)
-    {
-        string controllerName = path.Substring(path.LastIndexOf('/') + 1);
-        return AssetBundle!.LoadAsset<RuntimeAnimatorController>(controllerName);
-    }
+    private RuntimeAnimatorController PatchAnimIdController(string path) =>
+        AssetBundle!.LoadAsset<RuntimeAnimatorController>(path);
 }

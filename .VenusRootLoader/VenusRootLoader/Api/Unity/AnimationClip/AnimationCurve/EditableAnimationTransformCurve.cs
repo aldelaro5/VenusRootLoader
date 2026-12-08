@@ -91,9 +91,12 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
         }
     }
 
-    internal override void SerializeBindingToUnity(AssetTypeValueField newBinding, MonoScriptCache monoScriptCache)
+    internal override void SerializeBindingToUnity(
+        AssetTypeValueField newBinding,
+        MonoScriptCache monoScriptCache,
+        HashSet<AssetPPtr> assetsDependencies)
     {
-        base.SerializeBindingToUnity(newBinding, monoScriptCache);
+        base.SerializeBindingToUnity(newBinding, monoScriptCache, assetsDependencies);
         newBinding["attribute"].AsUInt = (uint)CurveType;
         AssetTypeValueField script = newBinding["script"];
         script["m_FileID"].AsInt = 0;

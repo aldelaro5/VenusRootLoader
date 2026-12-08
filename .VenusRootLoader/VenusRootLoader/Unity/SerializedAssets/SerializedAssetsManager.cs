@@ -7,6 +7,8 @@ using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
+using AssetPPtrWithDependencies = (AssetPPtr mainAsset, HashSet<AssetPPtr> dependencies);
+
 internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 {
     private const string GeneratedAssetBundleFileName = "VenusRootLoader";
@@ -37,7 +39,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     public Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
 
-    public Dictionary<long, string> ResourcesPathByPathId { get; } = [];
+    private Dictionary<long, string> ResourcesPathByPathId { get; } = [];
+    private Dictionary<string, AssetPPtrWithDependencies> BundleContainer { get; } = [];
 
     public SerializedAssetsManager(
         GameExecutionContext gameExecutionContext,
@@ -236,28 +239,69 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     public void Dispose()
     {
         SerializeAllControllersToAssetBundle();
-        FinalizeAssetBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, GeneratedAssetBundleFileName));
+        FinalizeAssetBundle();
+        WriteFinalBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, GeneratedAssetBundleFileName));
+
         AssetsManager.Files.Remove(VenusRootLoaderAssetsFileInstance);
         AssetsManager.UnloadAll(true);
     }
 
-    private void FinalizeAssetBundle(string filePath)
+    private void FinalizeAssetBundle()
     {
-        AssetFileInfo assetBundleAssetFile = AssetFileInfo.Create(
-            VenusRootLoaderAssetsFileInstance.file,
-            1,
-            (int)AssetClassID.AssetBundle,
-            AssetsManager.ClassDatabase);
         AssetTypeValueField assetBundleAsset = AssetsManager.CreateValueBaseField(
             VenusRootLoaderAssetsFileInstance,
             (int)AssetClassID.AssetBundle);
         assetBundleAsset["m_Name"].AsString = GeneratedAssetBundleFileName;
         assetBundleAsset["m_RuntimeCompatibility"].AsUInt = 1;
         assetBundleAsset["m_AssetBundleName"].AsString = GeneratedAssetBundleFileName;
-        // assetBundleAsset["m_PathFlags"].AsInt = 7;
+        assetBundleAsset["m_PathFlags"].AsInt = 7;
+
+        AssetTypeValueField preloadTable = assetBundleAsset["m_PreloadTable"]["Array"];
+        AssetTypeValueField container = assetBundleAsset["m_Container"]["Array"];
+        int preloadIndex = 0;
+        foreach (KeyValuePair<string, AssetPPtrWithDependencies> pathWithDependencies in BundleContainer)
+        {
+            AssetTypeValueField containerEntry = ValueBuilder.DefaultValueFieldFromArrayTemplate(container);
+            containerEntry["first"].AsString = pathWithDependencies.Key;
+            AssetTypeValueField assetInfo = containerEntry["second"];
+            assetInfo["preloadIndex"].AsInt = preloadIndex;
+            int preloadSize = pathWithDependencies.Value.dependencies.Count + 1;
+            assetInfo["preloadSize"].AsInt = preloadSize;
+
+            AssetPPtr pPtrMainAsset = pathWithDependencies.Value.mainAsset;
+            AssetTypeValueField pPtrField = assetInfo["asset"];
+            pPtrField["m_FileID"].AsInt = pPtrMainAsset.FileId;
+            pPtrField["m_PathID"].AsLong = pPtrMainAsset.PathId;
+            container.Children.Add(containerEntry);
+
+            AssetTypeValueField mainPreloadTableEntry = ValueBuilder.DefaultValueFieldFromArrayTemplate(preloadTable);
+            mainPreloadTableEntry["m_FileID"].AsInt = pPtrMainAsset.FileId;
+            mainPreloadTableEntry["m_PathID"].AsLong = pPtrMainAsset.PathId;
+            preloadTable.Children.Add(mainPreloadTableEntry);
+
+            foreach (AssetPPtr pPtr in pathWithDependencies.Value.dependencies)
+            {
+                AssetTypeValueField dependencyPreloadTableEntry =
+                    ValueBuilder.DefaultValueFieldFromArrayTemplate(preloadTable);
+                dependencyPreloadTableEntry["m_FileID"].AsInt = pPtr.FileId;
+                dependencyPreloadTableEntry["m_PathID"].AsLong = pPtr.PathId;
+                preloadTable.Children.Add(dependencyPreloadTableEntry);
+            }
+
+            preloadIndex += preloadSize;
+        }
+
+        AssetFileInfo assetBundleAssetFile = AssetFileInfo.Create(
+            VenusRootLoaderAssetsFileInstance.file,
+            1,
+            (int)AssetClassID.AssetBundle,
+            AssetsManager.ClassDatabase);
         assetBundleAssetFile.SetNewData(assetBundleAsset);
         VenusRootLoaderAssetsFileInstance.file.AssetInfos.Add(assetBundleAssetFile);
+    }
 
+    private void WriteFinalBundle(string filePath)
+    {
         AssetsFileWriter writer = new(filePath);
         VenusRootLoaderAssetBundleFile.Write(writer);
         writer.Close();

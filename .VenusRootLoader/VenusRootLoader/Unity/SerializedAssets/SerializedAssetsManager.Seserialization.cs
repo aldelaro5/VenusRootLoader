@@ -8,6 +8,7 @@ using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.Unity.AssetLoading;
+using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
@@ -28,8 +29,16 @@ internal sealed partial class SerializedAssetsManager
             if (animIdLeaf.DefaultAnimatorController is null)
                 continue;
 
+            string controllerBundlePath =
+                $"{ResourcesPaths.RootAnimatorControllersPathPrefix}{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
+            HashSet<AssetPPtr> assetDependencies = [];
             AssetTypeValueField newController = ControllerPrototype.Clone();
-            SerializeControllerToUnity(animIdLeaf.NamedId, animIdLeaf.DefaultAnimatorController, newController);
+            SerializeControllerToUnity(
+                animIdLeaf.NamedId,
+                animIdLeaf.DefaultAnimatorController,
+                newController,
+                assetDependencies);
+
             AssetFileInfo newFileInfo = AssetFileInfo.Create(
                 VenusRootLoaderAssetsFileInstance.file,
                 animIdLeaf.DefaultAnimatorController.OriginalPathId,
@@ -37,13 +46,15 @@ internal sealed partial class SerializedAssetsManager
                 AssetsManager.ClassDatabase)!;
             newFileInfo.SetNewData(newController);
             VenusRootLoaderAssetsFileInstance.file.AssetInfos.Add(newFileInfo);
+            BundleContainer.Add(controllerBundlePath, (new(0, newFileInfo.PathId), assetDependencies));
         }
     }
 
     private void SerializeControllerToUnity(
         string namedId,
         EditableAnimatorController editableController,
-        AssetTypeValueField newController)
+        AssetTypeValueField newController,
+        HashSet<AssetPPtr> assetDependencies)
     {
         newController["m_Name"].AsString = namedId;
         newController["m_ControllerSize"].AsUInt =
@@ -105,6 +116,7 @@ internal sealed partial class SerializedAssetsManager
                 BlendTreeConstantPrototype,
                 tosEntries,
                 orderedClips,
+                assetDependencies,
                 SerializeAndAddClipToUnity);
             states.Children.Add(stateData);
         }
@@ -128,10 +140,10 @@ internal sealed partial class SerializedAssetsManager
         }
     }
 
-    private void SerializeAndAddClipToUnity(EditableAnimationClip editableClip)
+    private void SerializeAndAddClipToUnity(EditableAnimationClip editableClip, HashSet<AssetPPtr> assetsDependencies)
     {
         AssetTypeValueField newClip = ClipPrototype.Clone();
-        SerializeClipToUnity(newClip, editableClip);
+        SerializeClipToUnity(newClip, editableClip, assetsDependencies);
 
         AssetFileInfo newFileInfo = AssetFileInfo.Create(
             VenusRootLoaderAssetsFileInstance.file,
@@ -140,6 +152,7 @@ internal sealed partial class SerializedAssetsManager
             AssetsManager.ClassDatabase);
         newFileInfo.SetNewData(newClip);
         VenusRootLoaderAssetsFileInstance.file.AssetInfos.Add(newFileInfo);
+        assetsDependencies.Add(new(0, newFileInfo.PathId));
     }
 
     private AssetPPtr ConvertAssetLoaderToPPtr(IAssetLoader<Sprite>? assetLoader)
@@ -166,7 +179,8 @@ internal sealed partial class SerializedAssetsManager
 
     private void SerializeClipToUnity(
         AssetTypeValueField newClip,
-        EditableAnimationClip editableClip)
+        EditableAnimationClip editableClip,
+        HashSet<AssetPPtr> assetsDependencies)
     {
         newClip["m_Name"].AsString = editableClip.Name;
         newClip["m_HasGenericRootTransform"].AsBool = editableClip.AnimationCurves
@@ -208,7 +222,7 @@ internal sealed partial class SerializedAssetsManager
         foreach (EditableAnimationCurve animationCurve in orderedCurves)
         {
             AssetTypeValueField newBinding = ValueBuilder.DefaultValueFieldFromArrayTemplate(curveBindings);
-            animationCurve.SerializeBindingToUnity(newBinding, _monoScriptCache);
+            animationCurve.SerializeBindingToUnity(newBinding, _monoScriptCache, assetsDependencies);
             curveBindings.Children.Add(newBinding);
         }
 
@@ -269,6 +283,7 @@ internal sealed partial class SerializedAssetsManager
             newPPtr["m_FileID"].AsInt = pPtr.FileId;
             newPPtr["m_PathID"].AsLong = pPtr.PathId;
             pPtrMapping.Children.Add(newPPtr);
+            assetsDependencies.Add(pPtr);
         }
 
         newClip["m_MuscleClipSize"].AsUInt = streamData.Children.Count == 0

@@ -42,7 +42,8 @@ public sealed class EditableAnimatorState
         AssetTypeValueField blendTreeConstantPrototype,
         IDictionary<uint, string> tosEntries,
         List<EditableAnimationClip> orderedClips,
-        Action<EditableAnimationClip> serializeAndAddClipToUnity)
+        HashSet<AssetPPtr> assetDependencies,
+        Action<EditableAnimationClip, HashSet<AssetPPtr>> serializeAndAddClipToUnity)
     {
         uint crc32Name = Crc32Algorithm.HashUtf8(name);
         string statePath = $"Base Layer.{name}";
@@ -65,7 +66,7 @@ public sealed class EditableAnimatorState
 
         if (Clip is not null)
         {
-            serializeAndAddClipToUnity(Clip);
+            serializeAndAddClipToUnity(Clip, assetDependencies);
 
             AssetTypeValueField blendTreeConstantArray = stateData["m_BlendTreeConstantArray"]["Array"];
             AssetTypeValueField blendTreeConstantClone = blendTreeConstantPrototype.Clone();

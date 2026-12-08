@@ -40,7 +40,9 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         new(StringComparer.InvariantCultureIgnoreCase);
 
     private Dictionary<long, string> ResourcesPathByPathId { get; } = [];
-    private Dictionary<string, AssetPPtrWithDependencies> BundleContainer { get; } = [];
+
+    private Dictionary<string, AssetPPtrWithDependencies> BundleContainer { get; } =
+        new(StringComparer.InvariantCultureIgnoreCase);
 
     public SerializedAssetsManager(
         GameExecutionContext gameExecutionContext,
@@ -262,7 +264,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         foreach (KeyValuePair<string, AssetPPtrWithDependencies> pathWithDependencies in BundleContainer)
         {
             AssetTypeValueField containerEntry = ValueBuilder.DefaultValueFieldFromArrayTemplate(container);
-            containerEntry["first"].AsString = pathWithDependencies.Key;
+            containerEntry["first"].AsString = pathWithDependencies.Key.ToLowerInvariant();
             AssetTypeValueField assetInfo = containerEntry["second"];
             assetInfo["preloadIndex"].AsInt = preloadIndex;
             int preloadSize = pathWithDependencies.Value.dependencies.Count + 1;

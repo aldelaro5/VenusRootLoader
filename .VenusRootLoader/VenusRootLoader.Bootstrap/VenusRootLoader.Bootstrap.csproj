@@ -33,7 +33,7 @@
     </Target>
 
     <ItemGroup>
-        <PackageReference Include="AssetsTools.NET" Version="3.0.5"/>
+        <PackageReference Include="AssetsTools.NET" Version="3.0.6"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.CommandLine" Version="11.0.0"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0"/>

@@ -9,13 +9,15 @@ namespace VenusRootLoader.Unity.SerializedAssets;
 
 internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 {
+    private const string GeneratedAssetBundleFileName = "VenusRootLoader";
+    private const string GeneratedAssetsFileName = "VenusRootLoader.assets";
     private readonly BudLoaderContext _budLoaderContext;
     private readonly IFileSystem _fileSystem;
     private readonly Crc32Cache _crc32Cache;
     private readonly MonoScriptCache _monoScriptCache;
     private readonly ILeavesRegistry<AnimIdLeaf> _animIdLeavesRegistry;
 
-    private AssetsFile VenusRootLoaderAssetsFile { get; }
+    private AssetsFileInstance VenusRootLoaderAssetsFileInstance { get; }
     private AssetBundleFile VenusRootLoaderAssetBundleFile { get; }
     private AssetTypeValueField ControllerPrototype { get; }
     private AssetTypeValueField ClipPrototype { get; }
@@ -67,7 +69,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         AssetsManager.LoadClassDatabaseFromPackage(globalManagersFileInstance.file.Metadata.UnityVersion);
         AssetsManager.MonoTempGenerator = new MonoCecilTempGenerator(gameManagedDirectoryPath);
 
-        VenusRootLoaderAssetsFile = new()
+        AssetsFile newAssetsFile = new()
         {
             Header = new()
             {
@@ -85,7 +87,9 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 TypeTreeTypes =
                 [
                     .. ResourcesAssetsFileInstance.file.Metadata.TypeTreeTypes
-                        .Where(x => x.TypeId is (int)AssetClassID.AnimatorController or (int)AssetClassID.AnimationClip)
+                        .Where(x => x.TypeId is (int)AssetClassID.AnimatorController
+                            or (int)AssetClassID.AnimationClip),
+                    ClassDatabaseToTypeTree.Convert(AssetsManager.ClassDatabase, (int)AssetClassID.AssetBundle)
                 ],
                 AssetInfos = [],
                 ScriptTypes = [],
@@ -110,9 +114,10 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 UserInformation = ResourcesAssetsFileInstance.file.Metadata.UserInformation
             }
         };
+        VenusRootLoaderAssetsFileInstance = AssetsManager.AddAssetsFile(newAssetsFile, GeneratedAssetsFileName);
 
-        AssetBundleDirectoryInfo bundleDirectoryInfo = AssetBundleDirectoryInfo.Create("VenusRootLoader.assets", true);
-        bundleDirectoryInfo.SetNewData(VenusRootLoaderAssetsFile);
+        AssetBundleDirectoryInfo bundleDirectoryInfo = AssetBundleDirectoryInfo.Create(GeneratedAssetsFileName, true);
+        bundleDirectoryInfo.SetNewData(newAssetsFile);
 
         VenusRootLoaderAssetBundleFile = new()
         {
@@ -231,12 +236,28 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     public void Dispose()
     {
         SerializeAllControllersToAssetBundle();
-        FinalizeAssetBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, "VenusRootLoader"));
+        FinalizeAssetBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, GeneratedAssetBundleFileName));
+        AssetsManager.Files.Remove(VenusRootLoaderAssetsFileInstance);
         AssetsManager.UnloadAll(true);
     }
 
     private void FinalizeAssetBundle(string filePath)
     {
+        AssetFileInfo assetBundleAssetFile = AssetFileInfo.Create(
+            VenusRootLoaderAssetsFileInstance.file,
+            1,
+            (int)AssetClassID.AssetBundle,
+            AssetsManager.ClassDatabase);
+        AssetTypeValueField assetBundleAsset = AssetsManager.CreateValueBaseField(
+            VenusRootLoaderAssetsFileInstance,
+            (int)AssetClassID.AssetBundle);
+        assetBundleAsset["m_Name"].AsString = GeneratedAssetBundleFileName;
+        assetBundleAsset["m_RuntimeCompatibility"].AsUInt = 1;
+        assetBundleAsset["m_AssetBundleName"].AsString = GeneratedAssetBundleFileName;
+        // assetBundleAsset["m_PathFlags"].AsInt = 7;
+        assetBundleAssetFile.SetNewData(assetBundleAsset);
+        VenusRootLoaderAssetsFileInstance.file.AssetInfos.Add(assetBundleAssetFile);
+
         AssetsFileWriter writer = new(filePath);
         VenusRootLoaderAssetBundleFile.Write(writer);
         writer.Close();

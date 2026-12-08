@@ -28,7 +28,10 @@ public closed class EditableAnimationCurve
 
     protected EditableAnimationCurve(string path) => GameObjectPath = path;
 
-    internal virtual void SerializeBindingToUnity(AssetTypeValueField newBinding, MonoScriptCache monoScriptCache)
+    internal virtual void SerializeBindingToUnity(
+        AssetTypeValueField newBinding,
+        MonoScriptCache monoScriptCache,
+        HashSet<AssetPPtr> assetsDependencies)
     {
         newBinding["path"].AsUInt = string.IsNullOrEmpty(GameObjectPath)
             ? 0

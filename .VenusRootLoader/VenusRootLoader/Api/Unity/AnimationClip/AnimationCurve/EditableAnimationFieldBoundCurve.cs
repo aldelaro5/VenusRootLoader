@@ -88,9 +88,12 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         }
     }
 
-    internal override void SerializeBindingToUnity(AssetTypeValueField newBinding, MonoScriptCache monoScriptCache)
+    internal override void SerializeBindingToUnity(
+        AssetTypeValueField newBinding,
+        MonoScriptCache monoScriptCache,
+        HashSet<AssetPPtr> assetsDependencies)
     {
-        base.SerializeBindingToUnity(newBinding, monoScriptCache);
+        base.SerializeBindingToUnity(newBinding, monoScriptCache, assetsDependencies);
         newBinding["attribute"].AsUInt = Crc32Algorithm.HashUtf8(FieldName);
         AssetTypeValueField script = newBinding["script"];
         switch (CurveType)
@@ -98,20 +101,30 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
             case FieldCurveBindingType.GameObject:
             case FieldCurveBindingType.SpriteRenderer:
             case FieldCurveBindingType.MeshCollider:
-                script["m_FileID"].AsInt = 0;
-                script["m_PathID"].AsLong = 0;
-                break;
+                {
+                    script["m_FileID"].AsInt = 0;
+                    script["m_PathID"].AsLong = 0;
+                    break;
+                }
             case FieldCurveBindingType.MidPos:
-                long midPosPathId = monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.MidPos)];
-                script["m_FileID"].AsInt = 2;
-                script["m_PathID"].AsLong = midPosPathId;
-                break;
+                {
+                    long midPosPathId = monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.MidPos)];
+                    AssetPPtr scriptPPtr = new(2, midPosPathId);
+                    script["m_FileID"].AsInt = scriptPPtr.FileId;
+                    script["m_PathID"].AsLong = scriptPPtr.PathId;
+                    assetsDependencies.Add(scriptPPtr);
+                    break;
+                }
             case FieldCurveBindingType.SpriteBounce:
-                long spriteBouncePathId =
-                    monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.SpriteBounce)];
-                script["m_FileID"].AsInt = 2;
-                script["m_PathID"].AsLong = spriteBouncePathId;
-                break;
+                {
+                    long spriteBouncePathId =
+                        monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.SpriteBounce)];
+                    AssetPPtr scriptPPtr = new(2, spriteBouncePathId);
+                    script["m_FileID"].AsInt = scriptPPtr.FileId;
+                    script["m_PathID"].AsLong = scriptPPtr.PathId;
+                    assetsDependencies.Add(scriptPPtr);
+                    break;
+                }
             default:
                 throw new ArgumentOutOfRangeException();
         }

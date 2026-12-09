@@ -14,7 +14,9 @@ public partial class Venus
         string assetBundleFullPath,
         string assetPathInBundle)
     {
-        AssetsFileInstance fileInstance = SerializedAssetsManager.AssetsManager.LoadAssetsFile(assetBundleFullPath);
+        AssetsManager assetsManager = SerializedAssetsManager.AssetsManager;
+        BundleFileInstance bundleFileInstance = assetsManager.LoadBundleFile(assetBundleFullPath);
+        AssetsFileInstance fileInstance = assetsManager.LoadAssetsFileFromBundle(bundleFileInstance, 0);
         if (!SerializedAssetsManager.CustomAssetBundlesContainers.TryGetValue(
                 fileInstance,
                 out Dictionary<string, List<long>> containerMapping))

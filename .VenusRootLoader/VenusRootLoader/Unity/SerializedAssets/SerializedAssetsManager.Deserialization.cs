@@ -99,10 +99,13 @@ internal sealed partial class SerializedAssetsManager
         AssetsFileInstance assetsFileInstance,
         AssetPPtr clipPPtr)
     {
-        AssetsFileInstance fileWithClip = clipPPtr.FileId == 0
-            ? assetsFileInstance
-            : assetsFileInstance.GetDependency(AssetsManager, clipPPtr.FileId - 1);
-        AssetFileInfo clipAsset = fileWithClip.file.GetAssetInfo(clipPPtr.PathId);
+        if (clipPPtr.FileId != 0)
+        {
+            ThrowHelper.ThrowInvalidOperationException<AssetsFileInstance>(
+                "There's an animation clip that belongs in a different assets file which is not supported.");
+        }
+
+        AssetFileInfo clipAsset = assetsFileInstance.file.GetAssetInfo(clipPPtr.PathId);
         AssetTypeValueField clip = AssetsManager.GetBaseField(assetsFileInstance, clipAsset);
         EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { OriginalPathId = clipPPtr.PathId };
         AssetTypeValueField muscleClip = clip["m_MuscleClip"];
@@ -142,7 +145,7 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField streamedClip = clipData["m_StreamedClip"];
         AssetTypeValueField streamedDataArray = streamedClip["data"]["Array"];
         List<SerializedStreamedFrame> frames = GetFramesInClip(streamedDataArray);
-        ProcessStreamedFrames(fileWithClip, frames, curvesWithDimension, pPtrMapping);
+        ProcessStreamedFrames(assetsFileInstance, frames, curvesWithDimension, pPtrMapping);
         ProcessConstants(muscleClip, streamedClip, clipData, frames, curvesWithDimension);
 
         return editableClip;
@@ -294,13 +297,13 @@ internal sealed partial class SerializedAssetsManager
         if (fileWithClip.name == ResourcesAssetsFileName)
             return GetSpriteResourcesReferenceFromPPtr(spritePPtr);
 
-        AssetsFileInstance fileWithSprite = spritePPtr.FileId == 0
-            ? fileWithClip
-            : fileWithClip.GetDependency(AssetsManager, spritePPtr.FileId - 1);
-        if (!ExternalsFileIds.TryGetValue(fileWithSprite, out int fileId))
-            fileId = AddExternalFileToBundle(fileWithSprite);
+        if (spritePPtr.FileId != 0)
+        {
+            ThrowHelper.ThrowInvalidOperationException<AssetsFileInstance>(
+                "There's a sprite inside an animation clip that belongs in a different assets file which is not supported.");
+        }
 
-        return new SpriteAssetReferenceFromBundleUnnamed(new(fileId, spritePPtr.PathId));
+        return new SpriteAssetReferenceFromBundleUnnamed(fileWithClip, spritePPtr.PathId);
     }
 
     private SpriteAssetReferenceFromResources GetSpriteResourcesReferenceFromPPtr(AssetPPtr spritePPtr)

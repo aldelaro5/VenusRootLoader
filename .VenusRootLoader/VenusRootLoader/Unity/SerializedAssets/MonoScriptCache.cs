@@ -5,9 +5,9 @@ namespace VenusRootLoader.Unity.SerializedAssets;
 
 internal sealed class MonoScriptCache
 {
-    internal readonly Dictionary<string, long> ScriptNamesToPathId = [];
+    internal readonly Dictionary<string, AssetPPtr> ScriptNamesToPPtr = [];
 
-    internal void Init(AssetsManager manager, AssetsFileInstance globalManagerAssetsFileInstance)
+    internal void Init(AssetsManager manager, AssetsFileInstance globalManagerAssetsFileInstance, int fileId)
     {
         List<AssetFileInfo> scripts = globalManagerAssetsFileInstance.file.GetAssetsOfType(AssetClassID.MonoScript);
         foreach (AssetFileInfo scriptFile in scripts)
@@ -15,7 +15,7 @@ internal sealed class MonoScriptCache
             AssetTypeValueField script = manager.GetBaseField(globalManagerAssetsFileInstance, scriptFile);
             if (script["m_AssemblyName"].AsString != "Assembly-CSharp.dll")
                 continue;
-            ScriptNamesToPathId.Add(script["m_Name"].AsString, scriptFile.PathId);
+            ScriptNamesToPPtr.Add(script["m_Name"].AsString, new(fileId, scriptFile.PathId));
         }
     }
 }

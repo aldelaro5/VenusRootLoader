@@ -13,6 +13,9 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 {
     private const string GeneratedAssetBundleFileName = "VenusRootLoader";
     private const string GeneratedAssetsFileName = "VenusRootLoader.assets";
+
+    private Dictionary<AssetsFileInstance, int> ExternalsFileIds { get; } = [];
+
     private readonly BudLoaderContext _budLoaderContext;
     private readonly IFileSystem _fileSystem;
     private readonly Crc32Cache _crc32Cache;
@@ -98,28 +101,15 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 ],
                 AssetInfos = [],
                 ScriptTypes = [],
-                Externals =
-                [
-                    new()
-                    {
-                        VirtualAssetPathName = "",
-                        Guid = default,
-                        Type = AssetsFileExternalType.Normal,
-                        PathName = ResourcesAssetsFileInstance.name
-                    },
-                    new()
-                    {
-                        VirtualAssetPathName = "",
-                        Guid = default,
-                        Type = AssetsFileExternalType.Normal,
-                        PathName = GlobalManagersAssetsFileInstance.name
-                    }
-                ],
+                Externals = [],
                 RefTypes = ResourcesAssetsFileInstance.file.Metadata.RefTypes,
                 UserInformation = ResourcesAssetsFileInstance.file.Metadata.UserInformation
             }
         };
         VenusRootLoaderAssetsFileInstance = AssetsManager.AddAssetsFile(newAssetsFile, GeneratedAssetsFileName);
+
+        AddExternalFileToBundle(ResourcesAssetsFileInstance);
+        AddExternalFileToBundle(GlobalManagersAssetsFileInstance);
 
         AssetBundleDirectoryInfo bundleDirectoryInfo = AssetBundleDirectoryInfo.Create(GeneratedAssetsFileName, true);
         bundleDirectoryInfo.SetNewData(newAssetsFile);
@@ -177,7 +167,23 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         ClipPrototype = MakeClipPrototype(beeIdleClipBaseField.Clone());
 
         _crc32Cache.Init(AssetsManager, ResourcesAssetsFileInstance);
-        _monoScriptCache.Init(AssetsManager, GlobalManagersAssetsFileInstance);
+        _monoScriptCache.Init(
+            AssetsManager,
+            GlobalManagersAssetsFileInstance,
+            ExternalsFileIds[GlobalManagersAssetsFileInstance]);
+    }
+
+    private void AddExternalFileToBundle(AssetsFileInstance fileInstance)
+    {
+        ExternalsFileIds.Add(fileInstance, ExternalsFileIds.Count + 1);
+        VenusRootLoaderAssetsFileInstance.file.Metadata.Externals.Add(
+            new()
+            {
+                VirtualAssetPathName = "",
+                Guid = default,
+                Type = AssetsFileExternalType.Normal,
+                PathName = fileInstance.name
+            });
     }
 
     private static AssetTypeValueField MakeBlendTreeConstantPrototype(AssetTypeValueField beeControllerClone)

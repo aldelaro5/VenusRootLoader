@@ -161,8 +161,10 @@ internal sealed partial class SerializedAssetsManager
 
         switch (spriteAssetReference)
         {
-            case SpriteAssetReferenceFromBundleUnnamed referenceFromBundleUnnamed:
-                return referenceFromBundleUnnamed.PPtr;
+            case SpriteAssetReferenceFromBundleUnnamed unnamedReference:
+                if (!ExternalsFileIds.TryGetValue(unnamedReference.FileInstance, out int fileId))
+                    fileId = AddExternalFileToBundle(unnamedReference.FileInstance, true);
+                return new(fileId, unnamedReference.PathId);
             case SpriteAssetReferenceFromResources resourcesReference:
                 int resourcesArrayIndex = resourcesReference.ArrayIndex is not null
                     ? resourcesReference.ArrayIndex.Value + 1

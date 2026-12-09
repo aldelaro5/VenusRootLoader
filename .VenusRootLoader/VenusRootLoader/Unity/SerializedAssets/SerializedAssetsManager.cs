@@ -111,8 +111,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         };
         VenusRootLoaderAssetsFileInstance = AssetsManager.AddAssetsFile(newAssetsFile, GeneratedAssetsFileName);
 
-        AddExternalFileToBundle(ResourcesAssetsFileInstance);
-        AddExternalFileToBundle(GlobalManagersAssetsFileInstance);
+        AddExternalFileToBundle(ResourcesAssetsFileInstance, false);
+        AddExternalFileToBundle(GlobalManagersAssetsFileInstance, false);
 
         AssetBundleDirectoryInfo bundleDirectoryInfo = AssetBundleDirectoryInfo.Create(GeneratedAssetsFileName, true);
         bundleDirectoryInfo.SetNewData(newAssetsFile);
@@ -192,24 +192,26 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
             else
                 list.Add(pathId);
             containerMapping.Add(path, list);
-            break;
         }
 
         CustomAssetBundlesContainers.Add(fileInstance, containerMapping);
         return containerMapping;
     }
 
-    private int AddExternalFileToBundle(AssetsFileInstance fileInstance)
+    private int AddExternalFileToBundle(AssetsFileInstance fileInstance, bool withArchivePrefix)
     {
         int fileId = ExternalsFileIds.Count + 1;
         ExternalsFileIds.Add(fileInstance, fileId);
+        string externalName = withArchivePrefix
+            ? $"archive:/{fileInstance.name}/{fileInstance.name}"
+            : fileInstance.name;
         VenusRootLoaderAssetsFileInstance.file.Metadata.Externals.Add(
             new()
             {
                 VirtualAssetPathName = "",
                 Guid = default,
                 Type = AssetsFileExternalType.Normal,
-                PathName = fileInstance.name
+                PathName = externalName
             });
 
         return fileId;

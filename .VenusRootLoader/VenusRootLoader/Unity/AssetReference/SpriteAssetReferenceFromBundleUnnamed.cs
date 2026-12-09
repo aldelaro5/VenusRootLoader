@@ -1,14 +1,16 @@
-using AssetsTools.NET;
+using AssetsTools.NET.Extra;
 using VenusRootLoader.Api.Unity;
 
 namespace VenusRootLoader.Unity.AssetReference;
 
 internal sealed class SpriteAssetReferenceFromBundleUnnamed : ISpriteAssetReference
 {
-    internal AssetPPtr PPtr { get; }
+    internal AssetsFileInstance FileInstance { get; }
+    internal long PathId { get; }
 
-    internal SpriteAssetReferenceFromBundleUnnamed(AssetPPtr pPtr)
+    internal SpriteAssetReferenceFromBundleUnnamed(AssetsFileInstance fileInstance, long pathId)
     {
-        PPtr = pPtr;
+        PathId = pathId;
+        FileInstance = fileInstance;
     }
 }

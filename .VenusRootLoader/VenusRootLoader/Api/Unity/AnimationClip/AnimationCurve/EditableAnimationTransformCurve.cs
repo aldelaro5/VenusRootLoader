@@ -37,7 +37,7 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
     internal override void FillConstants(
         AssetTypeValueField constantsArray,
         List<AssetPPtr> pPtrMapping,
-        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         for (int j = 0; j < 3; j++)
         {
@@ -74,7 +74,7 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
-        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         foreach (KeyValuePair<int, EditableAnimationKeyframeVector> keyframeVector in KeyFrames)
         {

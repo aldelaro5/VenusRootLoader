@@ -3,10 +3,11 @@ using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
+using VenusRootLoader.Api.Unity;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimatorController;
-using VenusRootLoader.Unity.AssetLoading;
+using VenusRootLoader.Unity.AssetReference;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
@@ -62,7 +63,7 @@ internal sealed partial class SerializedAssetsManager
             AssetPPtr clipPptr = AssetPPtr.FromField(clipInController);
             EditableAnimationClip newEditableClip = ReadClipFromSerialized(
                 assetsFileInstance,
-                clipPptr.PathId);
+                clipPptr);
             clipsInController.Add(newEditableClip);
         }
 
@@ -96,11 +97,14 @@ internal sealed partial class SerializedAssetsManager
 
     public EditableAnimationClip ReadClipFromSerialized(
         AssetsFileInstance assetsFileInstance,
-        long clipPathId)
+        AssetPPtr clipPPtr)
     {
-        AssetFileInfo clipAsset = assetsFileInstance.file.GetAssetInfo(clipPathId);
+        AssetsFileInstance fileWithClip = clipPPtr.FileId == 0
+            ? assetsFileInstance
+            : assetsFileInstance.GetDependency(AssetsManager, clipPPtr.FileId - 1);
+        AssetFileInfo clipAsset = fileWithClip.file.GetAssetInfo(clipPPtr.PathId);
         AssetTypeValueField clip = AssetsManager.GetBaseField(assetsFileInstance, clipAsset);
-        EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { OriginalPathId = clipPathId };
+        EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { OriginalPathId = clipPPtr.PathId };
         AssetTypeValueField muscleClip = clip["m_MuscleClip"];
         editableClip.Loop = muscleClip["m_LoopTime"].AsBool;
         foreach (AssetTypeValueField animationEvent in clip["m_Events"]["Array"])
@@ -138,7 +142,7 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField streamedClip = clipData["m_StreamedClip"];
         AssetTypeValueField streamedDataArray = streamedClip["data"]["Array"];
         List<SerializedStreamedFrame> frames = GetFramesInClip(streamedDataArray);
-        ProcessStreamedFrames(frames, curvesWithDimension, pPtrMapping);
+        ProcessStreamedFrames(fileWithClip, frames, curvesWithDimension, pPtrMapping);
         ProcessConstants(muscleClip, streamedClip, clipData, frames, curvesWithDimension);
 
         return editableClip;
@@ -185,6 +189,7 @@ internal sealed partial class SerializedAssetsManager
     }
 
     private void ProcessStreamedFrames(
+        AssetsFileInstance fileWithClip,
         List<SerializedStreamedFrame> frames,
         List<EditableAnimationCurve> curvesWithDimension,
         List<AssetPPtr> pPtrMapping)
@@ -269,21 +274,8 @@ internal sealed partial class SerializedAssetsManager
                     case EditableAnimationSpriteCurve spriteCurve:
                         {
                             AssetPPtr spritePPtr = pPtrMapping[(int)curveKey.Value];
-                            AssetLoaderFromResources<Sprite>? assetLoader;
-                            if (spritePPtr.IsNull())
-                            {
-                                assetLoader = null;
-                            }
-                            else
-                            {
-                                string resourcesPath = ResourcesPathByPathId[spritePPtr.PathId];
-                                List<long> pathIdsOfPath = ResourcesPathIdByResourcesPath[resourcesPath];
-                                int indexOfPath = pathIdsOfPath.IndexOf(spritePPtr.PathId);
-                                assetLoader = indexOfPath > 0
-                                    ? new(resourcesPath, indexOfPath - 1)
-                                    : new(resourcesPath);
-                            }
-
+                            ISpriteAssetReference? assetLoader =
+                                GetSpriteAssetReferenceFromPPtr(fileWithClip, spritePPtr);
                             EditableAnimationKeyframeAsset keyframeAsset = new(assetLoader);
                             spriteCurve.KeyFrames[(int)Math.Round(frame.Time * 60f)] = keyframeAsset;
                             break;
@@ -291,6 +283,35 @@ internal sealed partial class SerializedAssetsManager
                 }
             }
         }
+    }
+
+    private ISpriteAssetReference? GetSpriteAssetReferenceFromPPtr(
+        AssetsFileInstance fileWithClip,
+        AssetPPtr spritePPtr)
+    {
+        if (spritePPtr.IsNull())
+            return null;
+        if (fileWithClip.name == ResourcesAssetsFileName)
+            return GetSpriteResourcesReferenceFromPPtr(spritePPtr);
+
+        AssetsFileInstance fileWithSprite = spritePPtr.FileId == 0
+            ? fileWithClip
+            : fileWithClip.GetDependency(AssetsManager, spritePPtr.FileId - 1);
+        if (!ExternalsFileIds.TryGetValue(fileWithSprite, out int fileId))
+            fileId = AddExternalFileToBundle(fileWithSprite);
+
+        return new SpriteAssetReferenceFromBundleUnnamed(new(fileId, spritePPtr.PathId));
+    }
+
+    private SpriteAssetReferenceFromResources GetSpriteResourcesReferenceFromPPtr(AssetPPtr spritePPtr)
+    {
+        string resourcesPath = ResourcesPathByPathId[spritePPtr.PathId];
+        List<long> pathIdsOfPath = ResourcesPathIdByResourcesPath[resourcesPath];
+        int indexOfPath = pathIdsOfPath.IndexOf(spritePPtr.PathId);
+        SpriteAssetReferenceFromResources spriteReference = indexOfPath > 0
+            ? new(resourcesPath, indexOfPath - 1)
+            : new(resourcesPath);
+        return spriteReference;
     }
 
     private static bool TryGetNextFrame(

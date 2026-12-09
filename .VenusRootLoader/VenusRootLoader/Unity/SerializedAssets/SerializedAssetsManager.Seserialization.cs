@@ -1,13 +1,12 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
-using UnityEngine;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Api.Unity;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimatorController;
-using VenusRootLoader.Unity.AssetLoading;
+using VenusRootLoader.Unity.AssetReference;
 using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
@@ -155,25 +154,27 @@ internal sealed partial class SerializedAssetsManager
         assetsDependencies.Add(new(0, newFileInfo.PathId));
     }
 
-    private AssetPPtr ConvertAssetLoaderToPPtr(IAssetLoader<Sprite>? assetLoader)
+    private AssetPPtr ConvertSpriteAssetReferenceToPPtr(ISpriteAssetReference? spriteAssetReference)
     {
-        if (assetLoader is null)
+        if (spriteAssetReference is null)
             return new();
 
-        switch (assetLoader)
+        switch (spriteAssetReference)
         {
-            case AssetLoaderFromResources<Sprite> resourcesLoader:
-                int resourcesArrayIndex = resourcesLoader.ArrayIndex is not null
-                    ? resourcesLoader.ArrayIndex.Value + 1
+            case SpriteAssetReferenceFromBundleUnnamed referenceFromBundleUnnamed:
+                return referenceFromBundleUnnamed.PPtr;
+            case SpriteAssetReferenceFromResources resourcesReference:
+                int resourcesArrayIndex = resourcesReference.ArrayIndex is not null
+                    ? resourcesReference.ArrayIndex.Value + 1
                     : 0;
                 return new()
                 {
                     FileId = ExternalsFileIds[ResourcesAssetsFileInstance],
-                    PathId = ResourcesPathIdByResourcesPath[resourcesLoader.ResourcesPath][
+                    PathId = ResourcesPathIdByResourcesPath[resourcesReference.ResourcesPath][
                         resourcesArrayIndex]
                 };
             default:
-                return ThrowHelper.ThrowArgumentOutOfRangeException<AssetPPtr>(nameof(assetLoader));
+                return ThrowHelper.ThrowArgumentOutOfRangeException<AssetPPtr>(nameof(spriteAssetReference));
         }
     }
 
@@ -231,7 +232,7 @@ internal sealed partial class SerializedAssetsManager
         for (int i = 0; i < nonConstantCurvesWithDimensions.Count; i++)
         {
             EditableAnimationCurve curve = nonConstantCurvesWithDimensions[i];
-            curve.AddKeyFramesToStreamedFrames(i, streamedFrames, pPtrs, ConvertAssetLoaderToPPtr);
+            curve.AddKeyFramesToStreamedFrames(i, streamedFrames, pPtrs, ConvertSpriteAssetReferenceToPPtr);
             if (curve is EditableAnimationTransformCurve)
                 i += 2;
         }
@@ -270,7 +271,7 @@ internal sealed partial class SerializedAssetsManager
 
         AssetTypeValueField constants = clipDataInMuscleClip["m_ConstantClip"]["data"]["Array"];
         foreach (EditableAnimationCurve curve in constantCurves)
-            curve.FillConstants(constants, pPtrs, ConvertAssetLoaderToPPtr);
+            curve.FillConstants(constants, pPtrs, ConvertSpriteAssetReferenceToPPtr);
 
         AssetTypeValueField valueDeltas = muscleClip["m_ValueArrayDelta"]["Array"];
         foreach (EditableAnimationCurve curve in orderedCurves)

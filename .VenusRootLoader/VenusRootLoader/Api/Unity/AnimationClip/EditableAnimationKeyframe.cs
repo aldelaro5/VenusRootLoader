@@ -71,10 +71,10 @@ public sealed class EditableAnimationKeyframeVector
 
 public sealed class EditableAnimationKeyframeAsset
 {
-    public IAssetLoader<Sprite>? Value { get; set; }
+    public ISpriteAssetReference? Value { get; set; }
     internal float MappedValue { get; set; }
 
-    public EditableAnimationKeyframeAsset(IAssetLoader<Sprite>? value)
+    public EditableAnimationKeyframeAsset(ISpriteAssetReference? value)
     {
         Value = value;
     }
@@ -83,7 +83,7 @@ public sealed class EditableAnimationKeyframeAsset
         int baseBindingIndex,
         List<SerializedAssetsManager.StreamedCurveKey> streamedCurveKeys,
         List<AssetPPtr> pPtrMapping,
-        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         SerializedAssetsManager.StreamedCurveKey newCurveKey = new()
         {
@@ -93,7 +93,7 @@ public sealed class EditableAnimationKeyframeAsset
             Value = pPtrMapping.Count
         };
         streamedCurveKeys.Add(newCurveKey);
-        pPtrMapping.Add(convertAssetLoaderToPPtr(Value));
+        pPtrMapping.Add(convertSpriteReferenceToPPtr(Value));
         MappedValue = newCurveKey.Value;
     }
 }

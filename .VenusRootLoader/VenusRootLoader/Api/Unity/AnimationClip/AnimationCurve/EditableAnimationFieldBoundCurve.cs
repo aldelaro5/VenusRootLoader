@@ -108,21 +108,19 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
                 }
             case FieldCurveBindingType.MidPos:
                 {
-                    long midPosPathId = monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.MidPos)];
-                    AssetPPtr scriptPPtr = new(2, midPosPathId);
-                    script["m_FileID"].AsInt = scriptPPtr.FileId;
-                    script["m_PathID"].AsLong = scriptPPtr.PathId;
-                    assetsDependencies.Add(scriptPPtr);
+                    AssetPPtr midPosPPtr = monoScriptCache.ScriptNamesToPPtr[nameof(FieldCurveBindingType.MidPos)];
+                    script["m_FileID"].AsInt = midPosPPtr.FileId;
+                    script["m_PathID"].AsLong = midPosPPtr.PathId;
+                    assetsDependencies.Add(midPosPPtr);
                     break;
                 }
             case FieldCurveBindingType.SpriteBounce:
                 {
-                    long spriteBouncePathId =
-                        monoScriptCache.ScriptNamesToPathId[nameof(FieldCurveBindingType.SpriteBounce)];
-                    AssetPPtr scriptPPtr = new(2, spriteBouncePathId);
-                    script["m_FileID"].AsInt = scriptPPtr.FileId;
-                    script["m_PathID"].AsLong = scriptPPtr.PathId;
-                    assetsDependencies.Add(scriptPPtr);
+                    AssetPPtr spriteBouncePPtr =
+                        monoScriptCache.ScriptNamesToPPtr[nameof(FieldCurveBindingType.SpriteBounce)];
+                    script["m_FileID"].AsInt = spriteBouncePPtr.FileId;
+                    script["m_PathID"].AsLong = spriteBouncePPtr.PathId;
+                    assetsDependencies.Add(spriteBouncePPtr);
                     break;
                 }
             default:

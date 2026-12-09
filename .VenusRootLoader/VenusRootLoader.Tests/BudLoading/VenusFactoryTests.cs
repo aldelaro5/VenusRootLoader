@@ -5,6 +5,7 @@ using VenusRootLoader.Api;
 using VenusRootLoader.BudLoading;
 using VenusRootLoader.Patching;
 using VenusRootLoader.Unity;
+using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Tests.BudLoading;
 
@@ -13,6 +14,9 @@ public sealed class VenusFactoryTests
     private readonly IGlobalMonoBehaviourExecution _globalMonoBehaviourExecution =
         Substitute.For<IGlobalMonoBehaviourExecution>();
 
+    private readonly ISerializedAssetsManager _serializedAssetsManager =
+        Substitute.For<ISerializedAssetsManager>();
+
     private readonly ILoggerFactory _loggerFactory = Substitute.For<ILoggerFactory>();
     private readonly ILogger<Venus> _logger = Substitute.For<ILogger<Venus>>();
 
@@ -20,6 +24,7 @@ public sealed class VenusFactoryTests
 
     public VenusFactoryTests() => _sut = new(
         _globalMonoBehaviourExecution,
+        _serializedAssetsManager,
         _loggerFactory,
         _logger);
 

@@ -1,6 +1,5 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
-using UnityEngine;
 using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
@@ -17,11 +16,11 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
     internal override void FillConstants(
         AssetTypeValueField constantsArray,
         List<AssetPPtr> pPtrMapping,
-        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
         newConstant.AsFloat = pPtrMapping.Count;
-        pPtrMapping.Add(convertAssetLoaderToPPtr(KeyFrames.Values[0].Value));
+        pPtrMapping.Add(convertSpriteReferenceToPPtr(KeyFrames.Values[0].Value));
         constantsArray.Children.Add(newConstant);
         foreach (EditableAnimationKeyframeAsset keyFrame in KeyFrames.Values)
             keyFrame.MappedValue = newConstant.AsFloat;
@@ -41,7 +40,7 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
-        Func<IAssetLoader<Sprite>?, AssetPPtr> convertAssetLoaderToPPtr)
+        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         foreach (KeyValuePair<int, EditableAnimationKeyframeAsset> keyframePPtr in KeyFrames)
         {
@@ -58,7 +57,7 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
                 baseBindingIndex,
                 keyFrames,
                 pPtrMapping,
-                convertAssetLoaderToPPtr);
+                convertSpriteReferenceToPPtr);
         }
     }
 

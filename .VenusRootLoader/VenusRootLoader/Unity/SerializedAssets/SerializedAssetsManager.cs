@@ -11,6 +11,7 @@ using AssetPPtrWithDependencies = (AssetPPtr mainAsset, HashSet<AssetPPtr> depen
 
 internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 {
+    private const string ResourcesAssetsFileName = "resources.assets";
     private const string GeneratedAssetBundleFileName = "VenusRootLoader";
     private const string GeneratedAssetsFileName = "VenusRootLoader.assets";
 
@@ -42,6 +43,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     public Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
 
+    public Dictionary<AssetsFileInstance, Dictionary<string, List<long>>> CustomAssetBundlesContainers { get; } = [];
+
     private Dictionary<long, string> ResourcesPathByPathId { get; } = [];
 
     private Dictionary<string, AssetPPtrWithDependencies> BundleContainer { get; } =
@@ -68,7 +71,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         AssetsManager.LoadClassPackage(classDataTpkPath);
 
         BundleFileInstance bundleInstance = AssetsManager.LoadBundleFile(gameBundlePath);
-        ResourcesAssetsFileInstance = AssetsManager.LoadAssetsFileFromBundle(bundleInstance, "resources.assets");
+        ResourcesAssetsFileInstance = AssetsManager.LoadAssetsFileFromBundle(bundleInstance, ResourcesAssetsFileName);
         GlobalManagersAssetsFileInstance =
             AssetsManager.LoadAssetsFileFromBundle(bundleInstance, "globalgamemanagers.assets");
         AssetsFileInstance globalManagersFileInstance =
@@ -173,9 +176,33 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
             ExternalsFileIds[GlobalManagersAssetsFileInstance]);
     }
 
-    private void AddExternalFileToBundle(AssetsFileInstance fileInstance)
+    public Dictionary<string, List<long>> AddCustomAssetBundleContainer(
+        AssetsFileInstance fileInstance,
+        AssetFileInfo assetBundleFile)
     {
-        ExternalsFileIds.Add(fileInstance, ExternalsFileIds.Count + 1);
+        AssetTypeValueField assetBundle = AssetsManager.GetBaseField(fileInstance, assetBundleFile);
+        AssetTypeValueField container = assetBundle["m_Container"]["Array"];
+        Dictionary<string, List<long>> containerMapping = new(StringComparer.InvariantCultureIgnoreCase);
+        foreach (AssetTypeValueField assetInBundle in container)
+        {
+            string path = assetInBundle["first"].AsString;
+            long pathId = assetInBundle["second"]["asset"]["m_PathID"].AsLong;
+            if (!containerMapping.TryGetValue(path, out List<long> list))
+                list = [pathId];
+            else
+                list.Add(pathId);
+            containerMapping.Add(path, list);
+            break;
+        }
+
+        CustomAssetBundlesContainers.Add(fileInstance, containerMapping);
+        return containerMapping;
+    }
+
+    private int AddExternalFileToBundle(AssetsFileInstance fileInstance)
+    {
+        int fileId = ExternalsFileIds.Count + 1;
+        ExternalsFileIds.Add(fileInstance, fileId);
         VenusRootLoaderAssetsFileInstance.file.Metadata.Externals.Add(
             new()
             {
@@ -184,6 +211,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 Type = AssetsFileExternalType.Normal,
                 PathName = fileInstance.name
             });
+
+        return fileId;
     }
 
     private static AssetTypeValueField MakeBlendTreeConstantPrototype(AssetTypeValueField beeControllerClone)

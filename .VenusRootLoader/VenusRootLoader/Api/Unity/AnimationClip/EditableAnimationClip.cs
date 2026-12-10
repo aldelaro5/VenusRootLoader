@@ -4,7 +4,7 @@ namespace VenusRootLoader.Api.Unity.AnimationClip;
 
 public sealed class EditableAnimationClip
 {
-    internal long OriginalPathId { get; set; }
+    internal long PathIdInBundle { get; init; }
     public string Name { get; }
 
     public EditableAnimationClip(string name) => Name = name;

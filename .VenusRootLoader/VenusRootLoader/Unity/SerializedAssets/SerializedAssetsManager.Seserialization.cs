@@ -39,7 +39,7 @@ internal sealed partial class SerializedAssetsManager
 
             AssetFileInfo newFileInfo = AssetFileInfo.Create(
                 VenusRootLoaderAssetsFileInstance.file,
-                animIdLeaf.DefaultAnimatorController.OriginalPathId,
+                animIdLeaf.DefaultAnimatorController.PathIdInBundle,
                 (int)AssetClassID.AnimatorController,
                 AssetsManager.ClassDatabase)!;
             newFileInfo.SetNewData(newController);
@@ -124,7 +124,7 @@ internal sealed partial class SerializedAssetsManager
         {
             AssetTypeValueField newClip = ValueBuilder.DefaultValueFieldFromArrayTemplate(animationClips);
             newClip["m_FileID"].AsInt = 0;
-            newClip["m_PathID"].AsLong = animationClip.OriginalPathId;
+            newClip["m_PathID"].AsLong = animationClip.PathIdInBundle;
             animationClips.Children.Add(newClip);
         }
 
@@ -145,7 +145,7 @@ internal sealed partial class SerializedAssetsManager
 
         AssetFileInfo newFileInfo = AssetFileInfo.Create(
             VenusRootLoaderAssetsFileInstance.file,
-            editableClip.OriginalPathId,
+            editableClip.PathIdInBundle,
             (int)AssetClassID.AnimationClip,
             AssetsManager.ClassDatabase);
         newFileInfo.SetNewData(newClip);

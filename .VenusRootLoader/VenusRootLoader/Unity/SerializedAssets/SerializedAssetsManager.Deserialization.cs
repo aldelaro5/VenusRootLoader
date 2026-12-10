@@ -41,7 +41,9 @@ internal sealed partial class SerializedAssetsManager
         }
 
         AssetTypeValueField controllerBaseField = AssetsManager.GetBaseField(fileInstance, assetFile);
-        EditableAnimatorController editableController = new() { OriginalPathId = controllerPathId };
+
+        long pathId = ReserveNewPathIdForBundle(fileInstance, controllerPathId);
+        EditableAnimatorController editableController = new() { PathIdInBundle = pathId };
 
         Dictionary<uint, string> tosEntries = new();
         AssetTypeValueField tos = controllerBaseField["m_TOS"]["Array"];
@@ -107,6 +109,21 @@ internal sealed partial class SerializedAssetsManager
         return editableController;
     }
 
+    private long ReserveNewPathIdForBundle(AssetsFileInstance fileInstance, long originalPathId)
+    {
+        bool isFromResources = fileInstance.name == ResourcesAssetsFileName;
+        if (isFromResources)
+        {
+            if (_nextPathId <= originalPathId)
+                _nextPathId = originalPathId + 1;
+            return originalPathId;
+        }
+
+        long pathId = _nextPathId;
+        _nextPathId++;
+        return pathId;
+    }
+
     public EditableAnimationClip ReadClipFromSerialized(AssetsFileInstance fileInstance, AssetPPtr clipPPtr)
     {
         AssetFileInfo assetFile = fileInstance.file.GetAssetInfo(clipPPtr.PathId);
@@ -118,7 +135,9 @@ internal sealed partial class SerializedAssetsManager
 
         AssetFileInfo clipAsset = fileInstance.file.GetAssetInfo(clipPPtr.PathId);
         AssetTypeValueField clip = AssetsManager.GetBaseField(fileInstance, clipAsset);
-        EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { OriginalPathId = clipPPtr.PathId };
+        long pathId = ReserveNewPathIdForBundle(fileInstance, clipPPtr.PathId);
+        EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { PathIdInBundle = pathId };
+
         AssetTypeValueField muscleClip = clip["m_MuscleClip"];
         editableClip.Loop = muscleClip["m_LoopTime"].AsBool;
         foreach (AssetTypeValueField animationEvent in clip["m_Events"]["Array"])

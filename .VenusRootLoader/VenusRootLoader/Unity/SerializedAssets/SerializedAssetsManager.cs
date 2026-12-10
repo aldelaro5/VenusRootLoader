@@ -209,10 +209,14 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 string path = assetInBundle["first"].AsString;
                 long pathId = assetInBundle["second"]["asset"]["m_PathID"].AsLong;
                 if (!containerMapping.TryGetValue(path, out List<long> pathIds))
+                {
                     pathIds = [pathId];
+                    containerMapping.Add(path, pathIds);
+                }
                 else
+                {
                     pathIds.Add(pathId);
-                containerMapping.Add(path, pathIds);
+                }
             }
 
             CustomAssetBundlesContainers.Add(fileInstance, containerMapping);

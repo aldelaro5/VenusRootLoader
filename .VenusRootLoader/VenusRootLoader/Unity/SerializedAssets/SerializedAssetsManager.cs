@@ -232,12 +232,12 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         return assetPathIds;
     }
 
-    private int AddExternalFileToBundle(AssetsFileInstance fileInstance, bool withArchivePrefix)
+    private int AddExternalFileToBundle(AssetsFileInstance fileInstance, bool isCab)
     {
         int fileId = ExternalsFileIds.Count + 1;
         ExternalsFileIds.Add(fileInstance, fileId);
-        string externalName = withArchivePrefix
-            ? $"archive:/{fileInstance.name}/{fileInstance.name}"
+        string externalName = isCab
+            ? $"archive:/{fileInstance.parentBundle.file.BlockAndDirInfo.DirectoryInfos[0].Name}/{fileInstance.name}"
             : fileInstance.name;
         VenusRootLoaderAssetsFileInstance.file.Metadata.Externals.Add(
             new()

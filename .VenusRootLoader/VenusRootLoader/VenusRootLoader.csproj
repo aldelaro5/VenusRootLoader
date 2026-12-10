@@ -86,13 +86,13 @@
         <PackageReference Include="BunLabs.NAudio.Flac" Version="2.0.1"/>
         <PackageReference Include="CommunityToolkit.Diagnostics" Version="8.4.2"/>
         <PackageReference Include="HarmonyX" Version="2.16.1"/>
+        <PackageReference Include="MonoDetour" Version="0.7.18"/>
+        <PackageReference Include="MonoDetour.HookGen" Version="0.7.17"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="11.0.0"/>
 
         <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" PrivateAssets="All"/>
         <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All"/>
-        <PackageReference Include="MonoDetour" Version="0.7.18" PrivateAssets="All"/>
-        <PackageReference Include="MonoDetour.HookGen" Version="0.7.17" PrivateAssets="All"/>
         <PackageReference Include="MonoDetour.Interop.HarmonyX" Version="0.7.18" PrivateAssets="All"/>
         <PackageReference Include="MonoMod.Backports" Version="2.0.0-prerelease.5"/>
         <PackageReference Include="MonoMod.RuntimeDetour" Version="25.3.6"/>

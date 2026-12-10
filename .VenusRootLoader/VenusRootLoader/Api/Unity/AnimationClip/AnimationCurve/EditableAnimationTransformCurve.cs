@@ -1,6 +1,7 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using UnityEngine;
+using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
@@ -37,7 +38,7 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
     internal override void FillConstants(
         AssetTypeValueField constantsArray,
         List<AssetPPtr> pPtrMapping,
-        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
+        Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         for (int j = 0; j < 3; j++)
         {
@@ -74,7 +75,7 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
-        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
+        Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         foreach (KeyValuePair<int, EditableAnimationKeyframeVector> keyframeVector in KeyFrames)
         {

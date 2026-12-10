@@ -12,15 +12,17 @@ internal interface ISerializedAssetsManager : IDisposable
     Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; }
     Dictionary<AssetsFileInstance, Dictionary<string, List<long>>> CustomAssetBundlesContainers { get; }
 
-    Dictionary<string, List<long>> AddCustomAssetBundleContainer(
+    AssetsFileInstance GetAssetsFileInstanceFromBundlePath(string bundlePath);
+
+    List<long> GetPathIdsFromNamedAssetInCab(
         AssetsFileInstance fileInstance,
-        AssetFileInfo assetBundleFile);
+        string assetPathInBundle);
 
     EditableAnimatorController ReadControllerFromSerialized(
-        AssetsFileInstance assetsFileInstance,
+        AssetsFileInstance fileInstance,
         long controllerPathId);
 
     EditableAnimationClip ReadClipFromSerialized(
-        AssetsFileInstance assetsFileInstance,
+        AssetsFileInstance fileInstance,
         AssetPPtr clipPPtr);
 }

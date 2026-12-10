@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 
@@ -40,7 +41,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
     internal override void FillConstants(
         AssetTypeValueField constantsArray,
         List<AssetPPtr> pPtrMapping,
-        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
+        Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
         newConstant.AsFloat = KeyFrames.Values[0].Value;
@@ -70,7 +71,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
-        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
+        Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         foreach (KeyValuePair<int, EditableAnimationKeyframeFloat> keyframeFloat in KeyFrames)
         {

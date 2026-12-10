@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using CommunityToolkit.Diagnostics;
 using System.IO.Abstractions;
 using VenusRootLoader.Api;
 using VenusRootLoader.Api.Leaves;
@@ -176,26 +177,53 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
             ExternalsFileIds[GlobalManagersAssetsFileInstance]);
     }
 
-    public Dictionary<string, List<long>> AddCustomAssetBundleContainer(
-        AssetsFileInstance fileInstance,
-        AssetFileInfo assetBundleFile)
+    public AssetsFileInstance GetAssetsFileInstanceFromBundlePath(string bundlePath)
     {
-        AssetTypeValueField assetBundle = AssetsManager.GetBaseField(fileInstance, assetBundleFile);
-        AssetTypeValueField container = assetBundle["m_Container"]["Array"];
-        Dictionary<string, List<long>> containerMapping = new(StringComparer.InvariantCultureIgnoreCase);
-        foreach (AssetTypeValueField assetInBundle in container)
+        BundleFileInstance bundleFileInstance = AssetsManager.LoadBundleFile(bundlePath);
+        return AssetsManager.LoadAssetsFileFromBundle(bundleFileInstance, 0);
+    }
+
+    public List<long> GetPathIdsFromNamedAssetInCab(
+        AssetsFileInstance fileInstance,
+        string assetPathInBundle)
+    {
+        if (!CustomAssetBundlesContainers.TryGetValue(
+                fileInstance,
+                out Dictionary<string, List<long>> containerMapping))
         {
-            string path = assetInBundle["first"].AsString;
-            long pathId = assetInBundle["second"]["asset"]["m_PathID"].AsLong;
-            if (!containerMapping.TryGetValue(path, out List<long> list))
-                list = [pathId];
-            else
-                list.Add(pathId);
-            containerMapping.Add(path, list);
+            AssetFileInfo assetBundleFile = fileInstance.file.GetAssetInfo(1);
+            if (assetBundleFile.TypeId != (int)AssetClassID.AssetBundle)
+            {
+                ThrowHelper.ThrowFormatException(
+                    $"The asset bundle at {fileInstance.parentBundle.path} is invalid because it does not contain an " +
+                    $"AssetBundle asset at path id 1.");
+            }
+
+            AssetTypeValueField assetBundle = AssetsManager.GetBaseField(fileInstance, assetBundleFile);
+            AssetTypeValueField container = assetBundle["m_Container"]["Array"];
+            containerMapping = new(StringComparer.InvariantCultureIgnoreCase);
+            foreach (AssetTypeValueField assetInBundle in container)
+            {
+                string path = assetInBundle["first"].AsString;
+                long pathId = assetInBundle["second"]["asset"]["m_PathID"].AsLong;
+                if (!containerMapping.TryGetValue(path, out List<long> pathIds))
+                    pathIds = [pathId];
+                else
+                    pathIds.Add(pathId);
+                containerMapping.Add(path, pathIds);
+            }
+
+            CustomAssetBundlesContainers.Add(fileInstance, containerMapping);
         }
 
-        CustomAssetBundlesContainers.Add(fileInstance, containerMapping);
-        return containerMapping;
+        if (!containerMapping.TryGetValue(assetPathInBundle, out List<long> assetPathIds))
+        {
+            ThrowHelper.ThrowArgumentException(
+                nameof(assetPathInBundle),
+                $"No such asset exists in this bundle at {assetPathInBundle}");
+        }
+
+        return assetPathIds;
     }
 
     private int AddExternalFileToBundle(AssetsFileInstance fileInstance, bool withArchivePrefix)

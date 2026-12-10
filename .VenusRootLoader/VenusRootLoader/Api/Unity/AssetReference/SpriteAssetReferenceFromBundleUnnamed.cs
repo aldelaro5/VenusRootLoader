@@ -1,10 +1,10 @@
 using AssetsTools.NET.Extra;
-using VenusRootLoader.Api.Unity;
 
-namespace VenusRootLoader.Unity.AssetReference;
+namespace VenusRootLoader.Api.Unity.AssetReference;
 
-internal sealed class SpriteAssetReferenceFromBundleUnnamed : ISpriteAssetReference
+public sealed class SpriteAssetReferenceFromBundleUnnamed : SpriteAssetReference
 {
+    public string BundlePath => FileInstance.parentBundle.path;
     internal AssetsFileInstance FileInstance { get; }
     internal long PathId { get; }
 

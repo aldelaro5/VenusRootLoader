@@ -53,7 +53,7 @@ internal static class Entry
             RootCollector gameDataCollector = scope.ServiceProvider.GetRequiredService<RootCollector>();
             gameDataCollector.CollectAndRegisterBaseGameData();
 
-            RootPatcher patcher = host.GetRequiredService<RootPatcher>();
+            RootPatcher patcher = scope.ServiceProvider.GetRequiredService<RootPatcher>();
             patcher.RunAllTopLevelPatchers();
 
             scope.Dispose();

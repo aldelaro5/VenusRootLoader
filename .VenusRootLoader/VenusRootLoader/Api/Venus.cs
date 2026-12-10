@@ -12,9 +12,10 @@ namespace VenusRootLoader.Api;
 /// </summary>
 public sealed partial class Venus
 {
+    internal ISerializedAssetsManager SerializedAssetsManager;
+
     internal readonly string BudId;
     internal readonly IGlobalMonoBehaviourExecution GlobalMonoBehaviourExecution;
-    internal readonly ISerializedAssetsManager SerializedAssetsManager;
     internal readonly ILoggerFactory LoggerFactory;
     internal readonly ILogger<Venus> Logger;
 

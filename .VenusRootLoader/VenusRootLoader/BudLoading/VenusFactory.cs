@@ -9,7 +9,7 @@ namespace VenusRootLoader.BudLoading;
 /// <summary>
 /// A service to create <see cref="Venus"/> instances tailored to each <see cref="Bud"/>.
 /// </summary>
-internal interface IVenusFactory
+internal interface IVenusFactory : IDisposable
 {
     /// <summary>
     /// Creates a <see cref="Venus"/> instance tailored to a <see cref="Bud"/>.
@@ -26,6 +26,7 @@ internal sealed class VenusFactory : IVenusFactory
     private readonly ISerializedAssetsManager _serializedAssetsManager;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<Venus> _logger;
+    private readonly List<Venus> _createdVenuses = [];
 
     public VenusFactory(
         IGlobalMonoBehaviourExecution globalMonoBehaviourExecution,
@@ -39,10 +40,22 @@ internal sealed class VenusFactory : IVenusFactory
         _logger = logger;
     }
 
-    public Venus CreateVenusForBud(string budId) => new(
-        budId,
-        _globalMonoBehaviourExecution,
-        _serializedAssetsManager,
-        _loggerFactory,
-        _logger);
+    public Venus CreateVenusForBud(string budId)
+    {
+        Venus venusForBud = new(
+            budId,
+            _globalMonoBehaviourExecution,
+            _serializedAssetsManager,
+            _loggerFactory,
+            _logger);
+        _createdVenuses.Add(venusForBud);
+        return venusForBud;
+    }
+
+    public void Dispose()
+    {
+        // Needs to do this to stop referencing it and free its memory since its API is unusable from now on.
+        foreach (Venus venus in _createdVenuses)
+            venus.SerializedAssetsManager = null!;
+    }
 }

@@ -3,11 +3,10 @@ using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
-using VenusRootLoader.Api.Unity;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimatorController;
-using VenusRootLoader.Unity.AssetReference;
+using VenusRootLoader.Api.Unity.AssetReference;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
@@ -31,10 +30,17 @@ internal sealed partial class SerializedAssetsManager
     }
 
     public EditableAnimatorController ReadControllerFromSerialized(
-        AssetsFileInstance assetsFileInstance,
+        AssetsFileInstance fileInstance,
         long controllerPathId)
     {
-        AssetTypeValueField controllerBaseField = AssetsManager.GetBaseField(assetsFileInstance, controllerPathId);
+        AssetFileInfo assetFile = fileInstance.file.GetAssetInfo(controllerPathId);
+        if (assetFile.TypeId != (int)AssetClassID.AnimatorController)
+        {
+            ThrowHelper.ThrowInvalidOperationException(
+                $"This asset in the bundle at {fileInstance.parentBundle.path} is not an animator controller.");
+        }
+
+        AssetTypeValueField controllerBaseField = AssetsManager.GetBaseField(fileInstance, assetFile);
         EditableAnimatorController editableController = new() { OriginalPathId = controllerPathId };
 
         Dictionary<uint, string> tosEntries = new();
@@ -60,10 +66,16 @@ internal sealed partial class SerializedAssetsManager
         List<EditableAnimationClip> clipsInController = [];
         foreach (AssetTypeValueField clipInController in controllerBaseField["m_AnimationClips"]["Array"])
         {
-            AssetPPtr clipPptr = AssetPPtr.FromField(clipInController);
+            AssetPPtr clipPPtr = AssetPPtr.FromField(clipInController);
+            if (clipPPtr.FileId != 0)
+            {
+                ThrowHelper.ThrowInvalidOperationException(
+                    "This controller has an animation clip that belongs in a different assets file which is not supported.");
+            }
+
             EditableAnimationClip newEditableClip = ReadClipFromSerialized(
-                assetsFileInstance,
-                clipPptr);
+                fileInstance,
+                clipPPtr);
             clipsInController.Add(newEditableClip);
         }
 
@@ -95,18 +107,17 @@ internal sealed partial class SerializedAssetsManager
         return editableController;
     }
 
-    public EditableAnimationClip ReadClipFromSerialized(
-        AssetsFileInstance assetsFileInstance,
-        AssetPPtr clipPPtr)
+    public EditableAnimationClip ReadClipFromSerialized(AssetsFileInstance fileInstance, AssetPPtr clipPPtr)
     {
-        if (clipPPtr.FileId != 0)
+        AssetFileInfo assetFile = fileInstance.file.GetAssetInfo(clipPPtr.PathId);
+        if (assetFile.TypeId != (int)AssetClassID.AnimationClip)
         {
-            ThrowHelper.ThrowInvalidOperationException<AssetsFileInstance>(
-                "There's an animation clip that belongs in a different assets file which is not supported.");
+            ThrowHelper.ThrowArgumentException(
+                $"This asset in the bundle at {fileInstance.parentBundle.path} is not an animation clip.");
         }
 
-        AssetFileInfo clipAsset = assetsFileInstance.file.GetAssetInfo(clipPPtr.PathId);
-        AssetTypeValueField clip = AssetsManager.GetBaseField(assetsFileInstance, clipAsset);
+        AssetFileInfo clipAsset = fileInstance.file.GetAssetInfo(clipPPtr.PathId);
+        AssetTypeValueField clip = AssetsManager.GetBaseField(fileInstance, clipAsset);
         EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { OriginalPathId = clipPPtr.PathId };
         AssetTypeValueField muscleClip = clip["m_MuscleClip"];
         editableClip.Loop = muscleClip["m_LoopTime"].AsBool;
@@ -145,7 +156,7 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField streamedClip = clipData["m_StreamedClip"];
         AssetTypeValueField streamedDataArray = streamedClip["data"]["Array"];
         List<SerializedStreamedFrame> frames = GetFramesInClip(streamedDataArray);
-        ProcessStreamedFrames(assetsFileInstance, frames, curvesWithDimension, pPtrMapping);
+        ProcessStreamedFrames(fileInstance, frames, curvesWithDimension, pPtrMapping);
         ProcessConstants(muscleClip, streamedClip, clipData, frames, curvesWithDimension);
 
         return editableClip;
@@ -277,7 +288,7 @@ internal sealed partial class SerializedAssetsManager
                     case EditableAnimationSpriteCurve spriteCurve:
                         {
                             AssetPPtr spritePPtr = pPtrMapping[(int)curveKey.Value];
-                            ISpriteAssetReference? assetLoader =
+                            SpriteAssetReference? assetLoader =
                                 GetSpriteAssetReferenceFromPPtr(fileWithClip, spritePPtr);
                             EditableAnimationKeyframeAsset keyframeAsset = new(assetLoader);
                             spriteCurve.KeyFrames[(int)Math.Round(frame.Time * 60f)] = keyframeAsset;
@@ -288,7 +299,7 @@ internal sealed partial class SerializedAssetsManager
         }
     }
 
-    private ISpriteAssetReference? GetSpriteAssetReferenceFromPPtr(
+    private SpriteAssetReference? GetSpriteAssetReferenceFromPPtr(
         AssetsFileInstance fileWithClip,
         AssetPPtr spritePPtr)
     {

@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using UnityEngine;
+using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip;
@@ -71,10 +72,10 @@ public sealed class EditableAnimationKeyframeVector
 
 public sealed class EditableAnimationKeyframeAsset
 {
-    public ISpriteAssetReference? Value { get; set; }
+    public SpriteAssetReference? Value { get; set; }
     internal float MappedValue { get; set; }
 
-    public EditableAnimationKeyframeAsset(ISpriteAssetReference? value)
+    public EditableAnimationKeyframeAsset(SpriteAssetReference? value)
     {
         Value = value;
     }
@@ -83,7 +84,7 @@ public sealed class EditableAnimationKeyframeAsset
         int baseBindingIndex,
         List<SerializedAssetsManager.StreamedCurveKey> streamedCurveKeys,
         List<AssetPPtr> pPtrMapping,
-        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
+        Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         SerializedAssetsManager.StreamedCurveKey newCurveKey = new()
         {

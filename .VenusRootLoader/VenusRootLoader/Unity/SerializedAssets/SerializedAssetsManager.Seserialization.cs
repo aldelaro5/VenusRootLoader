@@ -2,11 +2,10 @@ using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
 using VenusRootLoader.Api.Leaves;
-using VenusRootLoader.Api.Unity;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimatorController;
-using VenusRootLoader.Unity.AssetReference;
+using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
@@ -154,30 +153,83 @@ internal sealed partial class SerializedAssetsManager
         assetsDependencies.Add(new(0, newFileInfo.PathId));
     }
 
-    private AssetPPtr ConvertSpriteAssetReferenceToPPtr(ISpriteAssetReference? spriteAssetReference)
+    private AssetPPtr ConvertSpriteAssetReferenceToPPtr(SpriteAssetReference? spriteAssetReference)
     {
         if (spriteAssetReference is null)
-            return new();
+            return new(0, 0);
 
-        switch (spriteAssetReference)
+        return spriteAssetReference switch
         {
-            case SpriteAssetReferenceFromBundleUnnamed unnamedReference:
-                if (!ExternalsFileIds.TryGetValue(unnamedReference.FileInstance, out int fileId))
-                    fileId = AddExternalFileToBundle(unnamedReference.FileInstance, true);
-                return new(fileId, unnamedReference.PathId);
-            case SpriteAssetReferenceFromResources resourcesReference:
-                int resourcesArrayIndex = resourcesReference.ArrayIndex is not null
-                    ? resourcesReference.ArrayIndex.Value + 1
-                    : 0;
-                return new()
-                {
-                    FileId = ExternalsFileIds[ResourcesAssetsFileInstance],
-                    PathId = ResourcesPathIdByResourcesPath[resourcesReference.ResourcesPath][
-                        resourcesArrayIndex]
-                };
-            default:
-                return ThrowHelper.ThrowArgumentOutOfRangeException<AssetPPtr>(nameof(spriteAssetReference));
+            SpriteAssetReferenceFromBundleNamed namedReference =>
+                ConvertSpriteReferenceFromCabNamed(namedReference),
+            SpriteAssetReferenceFromBundleUnnamed unnamedReference =>
+                ConvertSpriteReferenceFromCabUnnamedToPPtr(unnamedReference),
+            SpriteAssetReferenceFromResources resourcesReference =>
+                ConvertSpriteReferenceFromResourcesToPPtr(resourcesReference)
+        };
+    }
+
+    private AssetPPtr ConvertSpriteReferenceFromCabNamed(SpriteAssetReferenceFromBundleNamed namedReference)
+    {
+        AssetsFileInstance fileInstance =
+            GetAssetsFileInstanceFromBundlePath(namedReference.AssetBundlePath);
+        List<long> pathIds = GetPathIdsFromNamedAssetInCab(fileInstance, namedReference.AssetPathInBundle);
+        int assetArrayIndex = namedReference.ArrayIndex is not null
+            ? namedReference.ArrayIndex.Value + 1
+            : 0;
+        if (assetArrayIndex != 0 && assetArrayIndex >= pathIds.Count)
+        {
+            ThrowHelper.ThrowInvalidOperationException(
+                $"The asset array index for the path {namedReference.AssetPathInBundle} is out of range as " +
+                $"this array has {pathIds.Count - 1} assets while the array index is {namedReference.ArrayIndex!.Value}.");
         }
+
+        if (!ExternalsFileIds.TryGetValue(fileInstance, out int fileId))
+            fileId = AddExternalFileToBundle(fileInstance, true);
+
+        return new()
+        {
+            FileId = fileId,
+            PathId = pathIds[assetArrayIndex]
+        };
+    }
+
+    private AssetPPtr ConvertSpriteReferenceFromCabUnnamedToPPtr(SpriteAssetReferenceFromBundleUnnamed unnamedReference)
+    {
+        if (!ExternalsFileIds.TryGetValue(unnamedReference.FileInstance, out int fileId))
+            fileId = AddExternalFileToBundle(unnamedReference.FileInstance, true);
+        return new()
+        {
+            FileId = fileId,
+            PathId = unnamedReference.PathId
+        };
+    }
+
+    private AssetPPtr ConvertSpriteReferenceFromResourcesToPPtr(SpriteAssetReferenceFromResources resourcesReference)
+    {
+        int resourcesArrayIndex = resourcesReference.ArrayIndex is not null
+            ? resourcesReference.ArrayIndex.Value + 1
+            : 0;
+        if (!ResourcesPathIdByResourcesPath.TryGetValue(
+                resourcesReference.ResourcesPath,
+                out List<long> pathIds))
+        {
+            ThrowHelper.ThrowInvalidOperationException(
+                $"No such resources exists at {resourcesReference.ResourcesPath}");
+        }
+
+        if (resourcesArrayIndex != 0 && resourcesArrayIndex >= pathIds.Count)
+        {
+            ThrowHelper.ThrowInvalidOperationException(
+                $"The resources array index for the path {resourcesReference.ResourcesPath} is out of range as " +
+                $"this array has {pathIds.Count - 1} assets while the array index is {resourcesReference.ArrayIndex!.Value}.");
+        }
+
+        return new()
+        {
+            FileId = ExternalsFileIds[ResourcesAssetsFileInstance],
+            PathId = pathIds[resourcesArrayIndex]
+        };
     }
 
     private void SerializeClipToUnity(

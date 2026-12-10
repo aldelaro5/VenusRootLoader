@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 
@@ -15,7 +16,7 @@ public closed class EditableAnimationCurve
     internal abstract void FillConstants(
         AssetTypeValueField constantsArray,
         List<AssetPPtr> pPtrMapping,
-        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr);
+        Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr);
 
     internal abstract void FillValueDeltas(AssetTypeValueField valueDeltasArray);
 
@@ -23,7 +24,7 @@ public closed class EditableAnimationCurve
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
-        Func<ISpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr);
+        Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr);
 
     protected EditableAnimationCurve(string path) => GameObjectPath = path;
 

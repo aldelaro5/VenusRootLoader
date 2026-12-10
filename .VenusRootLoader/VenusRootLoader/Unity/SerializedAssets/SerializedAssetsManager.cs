@@ -51,6 +51,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     private Dictionary<string, AssetPPtrWithDependencies> BundleContainer { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
 
+    private long _nextPathId = 2;
+
     public SerializedAssetsManager(
         GameExecutionContext gameExecutionContext,
         BudLoaderContext budLoaderContext,

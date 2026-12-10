@@ -68,6 +68,7 @@ internal static class Startup
         });
 
         services.AddSingleton<IFileSystem, FileSystem>();
+        services.AddSingleton<IAssemblyLoader, AssemblyLoader>();
         services.AddSingleton<IAppDomainEvents, AppDomainEvents>();
         services.AddSingleton<AppDomainEventsHandler>();
         services.AddSingleton<HarmonyLogger>();
@@ -317,14 +318,14 @@ internal static class Startup
         services.AddSingleton<ISaveDataPersistence, SaveDataPersistence>();
 
         services.AddSingleton<IGlobalMonoBehaviourExecution, GlobalMonoBehaviourPatcher>();
-        services.AddSingleton<IBudConfigManager, BudConfigManager>();
-        services.AddSingleton<IVenusFactory, VenusFactory>();
-        services.AddSingleton<IBudsDiscoverer, BudsDiscoverer>();
-        services.AddSingleton<IBudsValidator, BudsValidator>();
-        services.AddSingleton<IBudsDependencySorter, BudsDependencySorter>();
-        services.AddSingleton<IBudsLoadOrderEnumerator, BudsLoadOrderEnumerator>();
-        services.AddSingleton<IAssemblyLoader, AssemblyLoader>();
-        services.AddSingleton<IBudLoader, BudLoader>();
+
+        services.AddScoped<IBudConfigManager, BudConfigManager>();
+        services.AddScoped<IVenusFactory, VenusFactory>();
+        services.AddScoped<IBudsDiscoverer, BudsDiscoverer>();
+        services.AddScoped<IBudsValidator, BudsValidator>();
+        services.AddScoped<IBudsDependencySorter, BudsDependencySorter>();
+        services.AddScoped<IBudsLoadOrderEnumerator, BudsLoadOrderEnumerator>();
+        services.AddScoped<IBudLoader, BudLoader>();
 
         services.AddSingleton<ITopLevelPatcher, ResourcesTopLevelPatcher>();
         services.AddSingleton<ITopLevelPatcher, GlobalFlagsCapsTopLevelPatcher>();
@@ -364,12 +365,21 @@ internal static class Startup
         services.AddSingleton<ITopLevelPatcher, AdditionalAudioClipTopLevelPatcher>();
         services.AddSingleton<ITopLevelPatcher, GlobalMonoBehaviourPatcher>();
 
-        services.AddSingleton<ITopLevelPatcher, BudLoaderTopLevelPatcher>();
+        services.AddScoped<ITopLevelPatcher, BudLoaderTopLevelPatcher>();
 
         services.AddSingleton<ITopLevelPatcher, LoreBooksAmountTopLevelPatcher>();
-        services.AddSingleton<RootPatcher>();
+        services.AddScoped<RootPatcher>();
 
-        ServiceProvider serviceProvider = services.BuildServiceProvider();
+        ServiceProvider serviceProvider = services.BuildServiceProvider(
+
+#if DEBUG
+            new ServiceProviderOptions
+            {
+                ValidateScopes = true,
+                ValidateOnBuild = true
+            }
+#endif
+        );
         RegistryResolver.Init(serviceProvider);
 
         return serviceProvider;

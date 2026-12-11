@@ -1,6 +1,8 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using System.IO.Abstractions;
 using VenusRootLoader.Api;
 using VenusRootLoader.Api.Leaves;
@@ -20,6 +22,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 
     private readonly BudLoaderContext _budLoaderContext;
     private readonly IFileSystem _fileSystem;
+    private readonly ILogger<SerializedAssetsManager> _logger;
     private readonly Crc32Cache _crc32Cache;
     private readonly MonoScriptCache _monoScriptCache;
     private readonly ILeavesRegistry<AnimIdLeaf> _animIdLeavesRegistry;
@@ -57,15 +60,20 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         GameExecutionContext gameExecutionContext,
         BudLoaderContext budLoaderContext,
         IFileSystem fileSystem,
+        ILogger<SerializedAssetsManager> logger,
         Crc32Cache crc32Cache,
         MonoScriptCache monoScriptCache,
         ILeavesRegistry<AnimIdLeaf> animIdLeavesRegistry)
     {
         _budLoaderContext = budLoaderContext;
         _fileSystem = fileSystem;
+        _logger = logger;
         _crc32Cache = crc32Cache;
         _monoScriptCache = monoScriptCache;
         _animIdLeavesRegistry = animIdLeavesRegistry;
+
+        _logger.LogDebug("Setting up SerializedAssetsManager...");
+        Stopwatch stopwatch = Stopwatch.StartNew();
 
         string gameBundlePath = _fileSystem.Path.Combine(gameExecutionContext.DataDir, "data.unity3d");
         string gameManagedDirectoryPath = _fileSystem.Path.Combine(gameExecutionContext.DataDir, "Managed");
@@ -177,6 +185,10 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
             AssetsManager,
             GlobalManagersAssetsFileInstance,
             ExternalsFileIds[GlobalManagersAssetsFileInstance]);
+
+        stopwatch.Stop();
+        long ms = stopwatch.ElapsedMilliseconds;
+        _logger.LogDebug("Done in {ms}ms", ms);
     }
 
     public AssetsFileInstance GetAssetsFileInstanceFromBundlePath(string bundlePath)
@@ -311,9 +323,16 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 
     public void Dispose()
     {
+        _logger.LogDebug("Serializing all controllers to bundle...");
+        Stopwatch stopwatch = Stopwatch.StartNew();
+
         SerializeAllControllersToAssetBundle();
         FinalizeAssetBundle();
         WriteFinalBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, GeneratedAssetBundleFileName));
+
+        stopwatch.Stop();
+        long ms = stopwatch.ElapsedMilliseconds;
+        _logger.LogDebug("Done in {ms}ms", ms);
 
         AssetsManager.Files.Remove(VenusRootLoaderAssetsFileInstance);
         AssetsManager.UnloadAll(true);

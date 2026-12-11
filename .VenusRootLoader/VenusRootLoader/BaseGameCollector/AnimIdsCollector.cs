@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
@@ -32,6 +33,8 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
 
     public void CollectBaseGameData()
     {
+        _logger.LogDebug("Starting AnimIdCollector...");
+        Stopwatch stopwatch = Stopwatch.StartNew();
         for (int i = 0; i < _animIdNamedIds.Length; i++)
         {
             AnimIdLeaf animIdLeaf = _animIdsRegistry.RegisterExisting(i, _animIdNamedIds[i]);
@@ -52,6 +55,10 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 _serializedAssetsManager.ResourcesAssetsFileInstance,
                 controllerPathId[0]);
         }
+
+        stopwatch.Stop();
+        long ms = stopwatch.ElapsedMilliseconds;
+        _logger.LogDebug("Done in {ms}ms", ms);
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);
     }

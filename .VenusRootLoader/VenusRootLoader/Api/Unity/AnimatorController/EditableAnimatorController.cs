@@ -6,6 +6,6 @@ public sealed class EditableAnimatorController
 {
     internal long PathIdInBundle { get; init; }
 
-    public Dictionary<string, AnimatorState> States { get; } = [];
+    public AnimatorStateCollection States { get; } = [];
     public Dictionary<string, AnimatorParameter> Parameters { get; } = [];
 }

@@ -92,16 +92,14 @@ internal sealed partial class SerializedAssetsManager
 
         AssetTypeValueField states =
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
-        Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers = editableController
-            .States
+        Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers = editableController.States
             .Select((x, i) => new
             {
                 x,
                 i
             })
             .ToDictionary(x => x.x.Value, x => ((uint)x.i, x.x.Key));
-        Dictionary<AnimatorParameter, string> parametersToNames = editableController
-            .Parameters
+        Dictionary<AnimatorParameter, string> parametersToNames = editableController.Parameters
             .ToDictionary(x => x.Value, x => x.Key);
         List<EditableAnimationClip> orderedClips = [];
         foreach (KeyValuePair<string, AnimatorState> state in editableController.States)

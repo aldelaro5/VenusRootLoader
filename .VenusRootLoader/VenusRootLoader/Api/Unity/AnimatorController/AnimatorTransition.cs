@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using CommunityToolkit.Diagnostics;
 using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 using VenusRootLoader.Utility;
 
@@ -48,7 +49,14 @@ public sealed class AnimatorTransition
         string statePath,
         IDictionary<uint, string> tosEntries)
     {
-        (uint Index, string Name) destinationStateIdentifiers = statesToIdentifiers[DestinationState];
+        if (!statesToIdentifiers.TryGetValue(
+                DestinationState,
+                out (uint Index, string Name) destinationStateIdentifiers))
+        {
+            ThrowHelper.ThrowInvalidOperationException(
+                "The destination state on this transition does not exist on this controller.");
+        }
+
         (uint Index, string Name) sourceStateIdentifiers = statesToIdentifiers[state];
         transitionData["m_DestinationState"].AsUInt = destinationStateIdentifiers.Index;
 

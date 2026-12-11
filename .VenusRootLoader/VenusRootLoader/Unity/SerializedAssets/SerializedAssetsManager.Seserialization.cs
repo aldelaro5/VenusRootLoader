@@ -286,7 +286,7 @@ internal sealed partial class SerializedAssetsManager
         for (int i = 0; i < nonConstantCurvesWithDimensions.Count; i++)
         {
             EditableAnimationCurve curve = nonConstantCurvesWithDimensions[i];
-            curve.AddKeyFramesToStreamedFrames(i, streamedFrames, pPtrs, ConvertSpriteAssetReferenceToPPtr);
+            curve.AddKeyFramesToStreamedCurveKey(i, streamedFrames, pPtrs, ConvertSpriteAssetReferenceToPPtr);
             if (curve is EditableAnimationTransformCurve)
                 i += 2;
         }
@@ -461,9 +461,9 @@ internal sealed partial class SerializedAssetsManager
         }
         else
         {
-            int maxFrameNumber = nonConstantCurves.Max(x => x.GetKeyFrameTimes().Max());
+            int maxFrameNumber = nonConstantCurves.Max(x => x.KeyFrames.FrameNumbers[^1]);
             float maxFrameTime = maxFrameNumber / 60f;
-            minFrameTime = nonConstantCurves.Min(x => x.GetKeyFrameTimes().Min()) / 60f;
+            minFrameTime = nonConstantCurves.Min(x => x.KeyFrames.FrameNumbers[0]) / 60f;
 
             stopTime = maxFrameTime;
             bool lastFrameHasPPtrCurve = nonConstantCurves
@@ -481,7 +481,7 @@ internal sealed partial class SerializedAssetsManager
         averageSpeed[1].AsFloat = stopTime == 0 ? float.NaN : 0;
         averageSpeed[2].AsFloat = stopTime == 0 ? float.NaN : 0;
         muscleClip["m_AverageAngularSpeed"].AsFloat = stopTime == 0 ? float.NaN : 0;
-        muscleClip["m_LoopTime"].AsBool = hasAnyCurveData && editableClip.Loop;
+        muscleClip["m_LoopTime"].AsBool = hasAnyCurveData && editableClip.PlayOnLoop;
 
         AssetTypeValueField denseClip = clipDataInMuscleClip["m_DenseClip"];
         denseClip["m_FrameCount"].AsInt = frameCount;

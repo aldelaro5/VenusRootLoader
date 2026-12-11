@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using CommunityToolkit.Diagnostics;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
@@ -11,7 +12,6 @@ public closed class EditableAnimationCurve
 {
     public string GameObjectPath { get; set; }
     public abstract IKeyFrameCollection KeyFrames { get; }
-    internal abstract IList<int> GetKeyFrameTimes();
 
     internal abstract Lazy<bool> IsConstantCurve { get; }
 
@@ -22,7 +22,7 @@ public closed class EditableAnimationCurve
 
     internal abstract void FillValueDeltas(AssetTypeValueField valueDeltasArray);
 
-    internal abstract void AddKeyFramesToStreamedFrames(
+    internal abstract void AddKeyFramesToStreamedCurveKey(
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
@@ -73,7 +73,7 @@ public closed class EditableAnimationCurve
                     path,
                     crc32Cache.SpriteRendererFieldsByCrc32[curveBinding["attribute"].AsUInt],
                     FieldCurveBindingType.SpriteRenderer),
-            _ => throw new ArgumentOutOfRangeException()
+            _ => ThrowHelper.ThrowArgumentException<EditableAnimationCurve>()
         };
         return editableCurve;
     }

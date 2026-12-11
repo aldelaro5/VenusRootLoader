@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using CommunityToolkit.Diagnostics;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame.KeyFrameWithValueCollection;
 using VenusRootLoader.Api.Unity.AssetReference;
@@ -35,8 +36,6 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         CurveType = curveType;
     }
 
-    internal override IList<int> GetKeyFrameTimes() => KeyFramesWithValues.FrameNumbers;
-
     internal override Lazy<bool> IsConstantCurve => new(() => KeyFramesWithValues.Values.All(x =>
         x.Value == KeyFramesWithValues.Values[0].Value &&
         x is { InSlope: 0, OutSlope: 0 or float.PositiveInfinity }));
@@ -70,7 +69,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         valueDeltasArray.Children.Add(newValueDelta);
     }
 
-    internal override void AddKeyFramesToStreamedFrames(
+    internal override void AddKeyFramesToStreamedCurveKey(
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
@@ -87,7 +86,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
                 keyFrames = streamedFrames[timeInSeconds];
             }
 
-            keyframeFloat.Value.AddDataToStreamedFrames(baseBindingIndex, keyFrames);
+            keyframeFloat.Value.AddDataToStreamedCurveKey(baseBindingIndex, keyFrames);
         }
     }
 
@@ -104,30 +103,25 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
             case FieldCurveBindingType.GameObject:
             case FieldCurveBindingType.SpriteRenderer:
             case FieldCurveBindingType.MeshCollider:
-                {
-                    script["m_FileID"].AsInt = 0;
-                    script["m_PathID"].AsLong = 0;
-                    break;
-                }
+                script["m_FileID"].AsInt = 0;
+                script["m_PathID"].AsLong = 0;
+                break;
             case FieldCurveBindingType.MidPos:
-                {
-                    AssetPPtr midPosPPtr = monoScriptCache.ScriptNamesToPPtr[nameof(FieldCurveBindingType.MidPos)];
-                    script["m_FileID"].AsInt = midPosPPtr.FileId;
-                    script["m_PathID"].AsLong = midPosPPtr.PathId;
-                    assetsDependencies.Add(midPosPPtr);
-                    break;
-                }
+                AssetPPtr midPosPPtr = monoScriptCache.ScriptNamesToPPtr[nameof(FieldCurveBindingType.MidPos)];
+                script["m_FileID"].AsInt = midPosPPtr.FileId;
+                script["m_PathID"].AsLong = midPosPPtr.PathId;
+                assetsDependencies.Add(midPosPPtr);
+                break;
             case FieldCurveBindingType.SpriteBounce:
-                {
-                    AssetPPtr spriteBouncePPtr =
-                        monoScriptCache.ScriptNamesToPPtr[nameof(FieldCurveBindingType.SpriteBounce)];
-                    script["m_FileID"].AsInt = spriteBouncePPtr.FileId;
-                    script["m_PathID"].AsLong = spriteBouncePPtr.PathId;
-                    assetsDependencies.Add(spriteBouncePPtr);
-                    break;
-                }
+                AssetPPtr spriteBouncePPtr =
+                    monoScriptCache.ScriptNamesToPPtr[nameof(FieldCurveBindingType.SpriteBounce)];
+                script["m_FileID"].AsInt = spriteBouncePPtr.FileId;
+                script["m_PathID"].AsLong = spriteBouncePPtr.PathId;
+                assetsDependencies.Add(spriteBouncePPtr);
+                break;
             default:
-                throw new ArgumentOutOfRangeException();
+                ThrowHelper.ThrowArgumentOutOfRangeException(nameof(CurveType));
+                break;
         }
 
         newBinding["typeID"].AsInt = CurveType switch
@@ -137,7 +131,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
             FieldCurveBindingType.MidPos => (int)AssetClassID.MonoBehaviour,
             FieldCurveBindingType.SpriteBounce => (int)AssetClassID.MonoBehaviour,
             FieldCurveBindingType.SpriteRenderer => (int)AssetClassID.SpriteRenderer,
-            _ => throw new ArgumentOutOfRangeException()
+            _ => ThrowHelper.ThrowArgumentOutOfRangeException<int>(nameof(CurveType))
         };
         newBinding["customType"].AsByte = 0;
         newBinding["isPPtrCurve"].AsBool = false;
@@ -160,7 +154,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
             FieldCurveBindingType.SpriteBounce => crc32Cache.SpriteBounceFieldsByCrc32
                 [curveBinding["attribute"].AsUInt],
             FieldCurveBindingType.MidPos => crc32Cache.MidPosFieldsByCrc32[curveBinding["attribute"].AsUInt],
-            _ => throw new ArgumentOutOfRangeException()
+            _ => ThrowHelper.ThrowArgumentOutOfRangeException<string>()
         };
         return new EditableAnimationFieldBoundCurve(gameObjectPath, fieldName, curveBindingType);
     }

@@ -13,8 +13,6 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
     public KeyFrameWithValueCollection KeyFramesWithValues { get; } = [];
     public EditableAnimationSpriteCurve(string path) : base(path) { }
 
-    internal override IList<int> GetKeyFrameTimes() => KeyFramesWithValues.FrameNumbers;
-
     internal override Lazy<bool> IsConstantCurve => new(() => false);
 
     internal override void FillConstants(
@@ -40,7 +38,7 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
         valueDeltasArray.Children.Add(newValueDelta);
     }
 
-    internal override void AddKeyFramesToStreamedFrames(
+    internal override void AddKeyFramesToStreamedCurveKey(
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
@@ -57,7 +55,7 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
                 keyFrames = streamedFrames[timeInSeconds];
             }
 
-            keyframePPtr.Value.AddDataToStreamedFrames(
+            keyframePPtr.Value.AddDataToStreamedCurveKey(
                 baseBindingIndex,
                 keyFrames,
                 pPtrMapping,

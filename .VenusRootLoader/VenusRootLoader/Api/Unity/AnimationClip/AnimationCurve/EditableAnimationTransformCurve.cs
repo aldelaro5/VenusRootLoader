@@ -29,8 +29,6 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
         CurveType = curveType;
     }
 
-    internal override IList<int> GetKeyFrameTimes() => KeyFramesWithValues.FrameNumbers;
-
     internal override Lazy<bool> IsConstantCurve => new(() => KeyFramesWithValues.Values.All(x =>
         x.Value == KeyFramesWithValues.Values[0].Value &&
         x.InSlope == Vector3.zero &&
@@ -74,7 +72,7 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
         }
     }
 
-    internal override void AddKeyFramesToStreamedFrames(
+    internal override void AddKeyFramesToStreamedCurveKey(
         int baseBindingIndex,
         IDictionary<float, List<SerializedAssetsManager.StreamedCurveKey>> streamedFrames,
         List<AssetPPtr> pPtrMapping,
@@ -91,7 +89,7 @@ public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
                 keyFrames = streamedFrames[timeInSeconds];
             }
 
-            keyframeVector.Value.AddDataToStreamedFrames(baseBindingIndex, keyFrames);
+            keyframeVector.Value.AddDataToStreamedCurveKey(baseBindingIndex, keyFrames);
         }
     }
 

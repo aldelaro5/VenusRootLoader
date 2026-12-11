@@ -4,6 +4,20 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
+public enum AnimstateVariant
+{
+    None,
+    Flying,
+    FlyingInIce,
+    Talking,
+    TalkingInIce,
+    FlyingWhileTalking,
+    FlyingWhileTalkingInIce,
+    Back,
+    BackInIce,
+    InIce
+}
+
 public sealed class AnimatorStateCollection : IDictionary<string, AnimatorState>
 {
     private Dictionary<string, AnimatorState> States { get; } = [];
@@ -15,6 +29,19 @@ public sealed class AnimatorStateCollection : IDictionary<string, AnimatorState>
         Enumerable.Range(StandardAnimationsCount, 99 - StandardAnimationsCount + 1)
             .Select(x => x.ToString())
             .ToHashSet();
+
+    private static readonly Dictionary<AnimstateVariant, string> VariantToSuffix = new()
+    {
+        [AnimstateVariant.Flying] = "f",
+        [AnimstateVariant.FlyingInIce] = "fi",
+        [AnimstateVariant.Talking] = "t",
+        [AnimstateVariant.TalkingInIce] = "ti",
+        [AnimstateVariant.FlyingWhileTalking] = "ft",
+        [AnimstateVariant.FlyingWhileTalkingInIce] = "fti",
+        [AnimstateVariant.Back] = "b",
+        [AnimstateVariant.BackInIce] = "bi",
+        [AnimstateVariant.InIce] = "i"
+    };
 
     private static void EnsureValidAnimstateName(string animstateName)
     {
@@ -41,13 +68,33 @@ public sealed class AnimatorStateCollection : IDictionary<string, AnimatorState>
     public AnimatorState this[int key]
     {
         get => States[key.ToString()];
-        set => SetOrAddWithIntKey(key, value, false);
+        set => SetOrAddWithIntKey(key, value, AnimstateVariant.None, false);
+    }
+
+    public AnimatorState this[int key, AnimstateVariant variant]
+    {
+        get
+        {
+            string keyName = AppendVariantString(key.ToString(), variant);
+            return States[keyName];
+        }
+        set => SetOrAddWithIntKey(key, value, variant, false);
     }
 
     public AnimatorState this[MainManager.Animations key]
     {
         get => States[StandardAnimationsNames[(int)key]];
-        set => SetOrAddWithAnimationsKey(key, value, false);
+        set => SetOrAddWithAnimationsKey(key, value, AnimstateVariant.None, false);
+    }
+
+    public AnimatorState this[MainManager.Animations key, AnimstateVariant variant]
+    {
+        get
+        {
+            string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
+            return States[keyName];
+        }
+        set => SetOrAddWithAnimationsKey(key, value, variant, false);
     }
 
     public IEnumerator<KeyValuePair<string, AnimatorState>> GetEnumerator() => States.GetEnumerator();
@@ -56,16 +103,57 @@ public sealed class AnimatorStateCollection : IDictionary<string, AnimatorState>
     public bool Contains(KeyValuePair<string, AnimatorState> item) => States.Contains(item);
 
     public bool ContainsKey(string key) => States.ContainsKey(key);
-    public bool ContainsKey(int key) => States.ContainsKey(key.ToString());
-    public bool ContainsKey(MainManager.Animations key) => States.ContainsKey(StandardAnimationsNames[(int)key]);
+
+    public bool ContainsKey(int key, AnimstateVariant variant)
+    {
+        string keyName = AppendVariantString(key.ToString(), variant);
+        return States.ContainsKey(keyName);
+    }
+
+    public bool ContainsKeyNoVariant(int key) => States.ContainsKey(key.ToString());
+
+    public bool ContainsKeyAnyVariant(int key)
+    {
+        string keyName = key.ToString();
+        return States.ContainsKey(keyName) ||
+               VariantToSuffix.Values.Any(suffix => States.ContainsKey(keyName + suffix));
+    }
+
+    public bool ContainsKey(MainManager.Animations key, AnimstateVariant variant)
+    {
+        string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
+        return States.ContainsKey(keyName);
+    }
+
+    public bool ContainsKeyNoVariant(MainManager.Animations key) =>
+        States.ContainsKey(StandardAnimationsNames[(int)key]);
+
+    public bool ContainsKeyAnyVariant(MainManager.Animations key)
+    {
+        string keyName = StandardAnimationsNames[(int)key];
+        return States.ContainsKey(keyName) ||
+               VariantToSuffix.Values.Any(suffix => States.ContainsKey(keyName + suffix));
+    }
 
     public bool TryGetValue(string key, [UnscopedRef] out AnimatorState value) => States.TryGetValue(key, out value);
 
     public bool TryGetValue(int key, [UnscopedRef] out AnimatorState value) =>
         States.TryGetValue(key.ToString(), out value);
 
+    public bool TryGetValue(int key, AnimstateVariant variant, [UnscopedRef] out AnimatorState value)
+    {
+        string keyName = AppendVariantString(key.ToString(), variant);
+        return States.TryGetValue(keyName, out value);
+    }
+
     public bool TryGetValue(MainManager.Animations key, [UnscopedRef] out AnimatorState value) =>
         States.TryGetValue(StandardAnimationsNames[(int)key], out value);
+
+    public bool TryGetValue(MainManager.Animations key, AnimstateVariant variant, [UnscopedRef] out AnimatorState value)
+    {
+        string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
+        return States.TryGetValue(keyName, out value);
+    }
 
     public void CopyTo(KeyValuePair<string, AnimatorState>[] array, int arrayIndex)
     {
@@ -80,42 +168,56 @@ public sealed class AnimatorStateCollection : IDictionary<string, AnimatorState>
     public void Add(KeyValuePair<string, AnimatorState> item) => States.Add(item.Key, item.Value);
 
     public void Add(string key, AnimatorState value) => SetOrAddWithStringKey(key, value, true);
-    public void Add(int key, AnimatorState value) => SetOrAddWithIntKey(key, value, true);
-    public void Add(MainManager.Animations key, AnimatorState value) => SetOrAddWithAnimationsKey(key, value, true);
+    public void Add(int key, AnimatorState value) => SetOrAddWithIntKey(key, value, AnimstateVariant.None, true);
+
+    public void Add(int key, AnimstateVariant variant, AnimatorState value) =>
+        SetOrAddWithIntKey(key, value, variant, true);
+
+    public void Add(MainManager.Animations key, AnimatorState value) =>
+        SetOrAddWithAnimationsKey(key, value, AnimstateVariant.None, true);
+
+    public void Add(MainManager.Animations key, AnimstateVariant variant, AnimatorState value) =>
+        SetOrAddWithAnimationsKey(key, value, variant, true);
 
     public bool Remove(KeyValuePair<string, AnimatorState> item) => States.Remove(item.Key);
     public bool Remove(string key) => States.Remove(key);
     public bool Remove(int key) => States.Remove(key.ToString());
+
+    public bool Remove(int key, AnimstateVariant variant)
+    {
+        string keyName = AppendVariantString(key.ToString(), variant);
+        return States.Remove(keyName);
+    }
+
     public bool Remove(MainManager.Animations key) => States.Remove(StandardAnimationsNames[(int)key]);
+
+    public bool Remove(MainManager.Animations key, AnimstateVariant variant)
+    {
+        string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
+        return States.Remove(keyName);
+    }
 
     public void Clear() => States.Clear();
 
     private void SetOrAddWithStringKey(string key, AnimatorState value, bool add)
     {
-        if (int.TryParse(key, out int keyInt))
-        {
-            SetOrAddWithIntKey(keyInt, value, add);
-        }
+        if (add)
+            States.Add(key, value);
         else
-        {
-            EnsureValidAnimstateName(key);
-            if (add)
-                States.Add(key, value);
-            else
-                States[key] = value;
-        }
+            States[key] = value;
     }
 
-    private void SetOrAddWithIntKey(int key, AnimatorState value, bool add)
+    private void SetOrAddWithIntKey(int key, AnimatorState value, AnimstateVariant variant, bool add)
     {
         if (key < StandardAnimationsCount)
         {
-            SetOrAddWithAnimationsKey((MainManager.Animations)key, value, add);
+            SetOrAddWithAnimationsKey((MainManager.Animations)key, value, variant, add);
         }
         else
         {
             string keyName = key.ToString();
             EnsureValidAnimstateName(keyName);
+            keyName = AppendVariantString(keyName, variant);
             if (add)
                 States.Add(keyName, value);
             else
@@ -123,12 +225,24 @@ public sealed class AnimatorStateCollection : IDictionary<string, AnimatorState>
         }
     }
 
-    private void SetOrAddWithAnimationsKey(MainManager.Animations key, AnimatorState value, bool add)
+    private void SetOrAddWithAnimationsKey(
+        MainManager.Animations key,
+        AnimatorState value,
+        AnimstateVariant variant,
+        bool add)
     {
         string keyName = StandardAnimationsNames[(int)key];
+        keyName = AppendVariantString(keyName, variant);
         if (add)
             States.Add(keyName, value);
         else
             States[keyName] = value;
+    }
+
+    private static string AppendVariantString(string keyName, AnimstateVariant variant)
+    {
+        return variant != AnimstateVariant.None
+            ? keyName + VariantToSuffix[variant]
+            : keyName;
     }
 }

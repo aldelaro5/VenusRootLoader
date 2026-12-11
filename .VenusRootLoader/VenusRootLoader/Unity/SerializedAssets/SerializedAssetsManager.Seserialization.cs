@@ -468,7 +468,7 @@ internal sealed partial class SerializedAssetsManager
             stopTime = maxFrameTime;
             bool lastFrameHasPPtrCurve = nonConstantCurves
                 .OfType<EditableAnimationSpriteCurve>()
-                .Any(x => x.KeyFrames.ContainsKey(maxFrameNumber));
+                .Any(x => x.KeyFramesWithValues.ContainsKey(maxFrameNumber));
             if (lastFrameHasPPtrCurve)
                 stopTime += 1f / 60f;
             float frameCountFloat = stopTime * 60f + 0.999999994f;

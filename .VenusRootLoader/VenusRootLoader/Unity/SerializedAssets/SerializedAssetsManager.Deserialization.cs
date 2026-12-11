@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
+using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.Api.Unity.AssetReference;
 
@@ -258,11 +259,11 @@ internal sealed partial class SerializedAssetsManager
                                 CalculateSlopes(frame.Time, nextFrame.Time, curve, nextCurve);
                             }
 
-                            EditableAnimationKeyframeFloat newKeyFrame = new(
+                            KeyFrameFloat newKeyFrame = new(
                                 curve.InSlope,
                                 curve.OutSlope,
                                 curveKey.Value);
-                            fieldBoundCurve.KeyFrames[(int)Math.Round(frame.Time * 60f)] = newKeyFrame;
+                            fieldBoundCurve.KeyFramesWithValues[(int)Math.Round(frame.Time * 60f)] = newKeyFrame;
                             break;
                         }
                     case EditableAnimationTransformCurve transformCurve:
@@ -297,11 +298,11 @@ internal sealed partial class SerializedAssetsManager
 
                             j += 2;
 
-                            EditableAnimationKeyframeVector keyFrame = new(
+                            KeyFrameVector3 keyFrame = new(
                                 new(inSlopes[0], inSlopes[1], inSlopes[2]),
                                 new(outSlopes[0], outSlopes[1], outSlopes[2]),
                                 new(values[0], values[1], values[2]));
-                            transformCurve.KeyFrames[(int)Math.Round(frame.Time * 60f)] = keyFrame;
+                            transformCurve.KeyFramesWithValues[(int)Math.Round(frame.Time * 60f)] = keyFrame;
                             break;
                         }
                     case EditableAnimationSpriteCurve spriteCurve:
@@ -309,8 +310,8 @@ internal sealed partial class SerializedAssetsManager
                             AssetPPtr spritePPtr = pPtrMapping[(int)curveKey.Value];
                             SpriteAssetReference? assetLoader =
                                 GetSpriteAssetReferenceFromPPtr(fileWithClip, spritePPtr);
-                            EditableAnimationKeyframeAsset keyframeAsset = new(assetLoader);
-                            spriteCurve.KeyFrames[(int)Math.Round(frame.Time * 60f)] = keyframeAsset;
+                            KeyFrameSprite keyFrameSprite = new(assetLoader);
+                            spriteCurve.KeyFramesWithValues[(int)Math.Round(frame.Time * 60f)] = keyFrameSprite;
                             break;
                         }
                 }
@@ -426,20 +427,20 @@ internal sealed partial class SerializedAssetsManager
                     case EditableAnimationFieldBoundCurve fieldBoundCurve:
                         {
                             float value = constants[i];
-                            EditableAnimationKeyframeFloat newKeyFrame = new(
+                            KeyFrameFloat newKeyFrame = new(
                                 0,
                                 0,
                                 value);
-                            fieldBoundCurve.KeyFrames.Add((int)Math.Round(frameTime * 60f), newKeyFrame);
+                            fieldBoundCurve.KeyFramesWithValues.Add((int)Math.Round(frameTime * 60f), newKeyFrame);
                             break;
                         }
                     case EditableAnimationTransformCurve transformCurve:
                         {
-                            EditableAnimationKeyframeVector keyFrame = new(
+                            KeyFrameVector3 keyFrame = new(
                                 Vector3.zero,
                                 Vector3.zero,
                                 new(constants[i + 0], constants[i + 1], constants[i + 2]));
-                            transformCurve.KeyFrames.Add((int)Math.Round(frameTime * 60f), keyFrame);
+                            transformCurve.KeyFramesWithValues.Add((int)Math.Round(frameTime * 60f), keyFrame);
                             break;
                         }
                     case EditableAnimationSpriteCurve:

@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
@@ -9,6 +10,7 @@ namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 public closed class EditableAnimationCurve
 {
     public string GameObjectPath { get; set; }
+    public abstract IKeyFrameCollection KeyFrames { get; }
     internal abstract IList<int> GetKeyFrameTimes();
 
     internal abstract Lazy<bool> IsConstantCurve { get; }

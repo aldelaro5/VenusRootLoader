@@ -6,16 +6,16 @@ public union AnimationEventParameter(string, float, int);
 
 public sealed class EditableAnimationEvent
 {
-    public int FrameToTrigger { get; set; }
+    public int FrameNumberToTrigger { get; set; }
     public string MethodName { get; set; }
     public AnimationEventParameter? Parameter { get; set; }
 
     public EditableAnimationEvent(
-        int frameToTrigger,
+        int frameNumberToTrigger,
         string methodName,
         AnimationEventParameter? parameter)
     {
-        FrameToTrigger = frameToTrigger;
+        FrameNumberToTrigger = frameNumberToTrigger;
         MethodName = methodName;
         Parameter = parameter;
     }
@@ -41,7 +41,7 @@ public sealed class EditableAnimationEvent
 
     internal void SerializeToUnity(AssetTypeValueField animationEvent)
     {
-        animationEvent["time"].AsFloat = FrameToTrigger / 60f;
+        animationEvent["time"].AsFloat = FrameNumberToTrigger / 60f;
         animationEvent["functionName"].AsString = MethodName;
         switch (Parameter)
         {

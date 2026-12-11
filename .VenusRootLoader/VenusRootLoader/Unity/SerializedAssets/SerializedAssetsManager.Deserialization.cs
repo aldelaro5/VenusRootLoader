@@ -31,7 +31,7 @@ internal sealed partial class SerializedAssetsManager
         internal required float Value { get; init; }
     }
 
-    public EditableAnimatorController ReadControllerFromSerialized(
+    public AnimIdController ReadAnimIdControllerFromSerialized(
         AssetsFileInstance fileInstance,
         long controllerPathId)
     {
@@ -45,7 +45,7 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField controllerBaseField = AssetsManager.GetBaseField(fileInstance, assetFile);
 
         long pathId = ReserveNewPathIdForBundle(fileInstance, controllerPathId);
-        EditableAnimatorController editableController = new() { PathIdInBundle = pathId };
+        AnimIdController animIdController = new() { PathIdInBundle = pathId };
 
         Dictionary<uint, string> tosEntries = new();
         AssetTypeValueField tos = controllerBaseField["m_TOS"]["Array"];
@@ -63,7 +63,7 @@ internal sealed partial class SerializedAssetsManager
                 parametersDefaultValues,
                 out uint crc32ParameterName);
             string parameterName = tosEntries[crc32ParameterName];
-            editableController.Parameters.Add(parameterName, newParameter);
+            animIdController.Parameters.Add(parameterName, newParameter);
             parametersByCrc32.Add(crc32ParameterName, newParameter);
         }
 
@@ -92,7 +92,7 @@ internal sealed partial class SerializedAssetsManager
             AnimatorState state =
                 AnimatorState.ReadFromSerialized(stateData, clipsInController);
             string stateName = tosEntries[stateData["m_NameID"].AsUInt];
-            editableController.States.Add(stateName, state);
+            animIdController.Animstates.Add(stateName, state);
             statesByIndexes.Add(i, state);
         }
 
@@ -110,7 +110,7 @@ internal sealed partial class SerializedAssetsManager
             }
         }
 
-        return editableController;
+        return animIdController;
     }
 
     private long ReserveNewPathIdForBundle(AssetsFileInstance fileInstance, long originalPathId)

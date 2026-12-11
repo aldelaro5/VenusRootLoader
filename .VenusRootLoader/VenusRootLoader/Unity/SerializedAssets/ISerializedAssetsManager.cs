@@ -10,7 +10,6 @@ internal interface ISerializedAssetsManager : IDisposable
     AssetsManager AssetsManager { get; }
     AssetsFileInstance ResourcesAssetsFileInstance { get; }
     Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; }
-    Dictionary<AssetsFileInstance, Dictionary<string, List<long>>> CustomAssetBundlesContainers { get; }
 
     AssetsFileInstance GetAssetsFileInstanceFromBundlePath(string bundlePath);
 
@@ -18,7 +17,7 @@ internal interface ISerializedAssetsManager : IDisposable
         AssetsFileInstance fileInstance,
         string assetPathInBundle);
 
-    EditableAnimatorController ReadControllerFromSerialized(
+    AnimIdController ReadAnimIdControllerFromSerialized(
         AssetsFileInstance fileInstance,
         long controllerPathId);
 

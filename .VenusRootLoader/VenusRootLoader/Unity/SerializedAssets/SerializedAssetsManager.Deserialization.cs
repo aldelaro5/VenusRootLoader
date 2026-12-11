@@ -7,6 +7,7 @@ using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AnimatorController;
+using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 using VenusRootLoader.Api.Unity.AssetReference;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
@@ -54,16 +55,16 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField controller = controllerBaseField["m_Controller"];
         AssetTypeValueField parameters = controller["m_Values"]["data"]["m_ValueArray"]["Array"];
         AssetTypeValueField parametersDefaultValues = controller["m_DefaultValues"]["data"];
-        Dictionary<uint, EditableAnimatorParameter> parametersByCrc32 = [];
+        Dictionary<uint, AnimatorParameter> parametersByCrc32 = [];
         foreach (AssetTypeValueField parameter in parameters)
         {
-            EditableAnimatorParameter editableParameter = EditableAnimatorParameter.ReadFromSerialized(
+            AnimatorParameter newParameter = AnimatorParameter.ReadFromSerialized(
                 parameter,
                 parametersDefaultValues,
                 out uint crc32ParameterName);
             string parameterName = tosEntries[crc32ParameterName];
-            editableController.Parameters.Add(parameterName, editableParameter);
-            parametersByCrc32.Add(crc32ParameterName, editableParameter);
+            editableController.Parameters.Add(parameterName, newParameter);
+            parametersByCrc32.Add(crc32ParameterName, newParameter);
         }
 
         List<EditableAnimationClip> clipsInController = [];
@@ -82,17 +83,17 @@ internal sealed partial class SerializedAssetsManager
             clipsInController.Add(newEditableClip);
         }
 
-        Dictionary<int, EditableAnimatorState> statesByIndexes = [];
+        Dictionary<int, AnimatorState> statesByIndexes = [];
         AssetTypeValueField states =
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
         for (int i = 0; i < states.Children.Count; i++)
         {
             AssetTypeValueField stateData = states.Children[i]["data"];
-            EditableAnimatorState editableState =
-                EditableAnimatorState.ReadFromSerialized(stateData, clipsInController);
+            AnimatorState state =
+                AnimatorState.ReadFromSerialized(stateData, clipsInController);
             string stateName = tosEntries[stateData["m_NameID"].AsUInt];
-            editableController.AnimationStates.Add(stateName, editableState);
-            statesByIndexes.Add(i, editableState);
+            editableController.States.Add(stateName, state);
+            statesByIndexes.Add(i, state);
         }
 
         for (int i = 0; i < states.Children.Count; i++)
@@ -100,10 +101,12 @@ internal sealed partial class SerializedAssetsManager
             AssetTypeValueField transitions = states.Children[i]["data"]["m_TransitionConstantArray"]["Array"];
             foreach (AssetTypeValueField transition in transitions)
             {
-                EditableAnimatorState state = statesByIndexes[i];
-                EditableAnimatorTransition editableTransition =
-                    EditableAnimatorTransition.ReadFromSerialized(transition, statesByIndexes, parametersByCrc32);
-                state.Transitions.Add(editableTransition);
+                AnimatorState state = statesByIndexes[i];
+                AnimatorTransition newTransition = AnimatorTransition.ReadFromSerialized(
+                    transition,
+                    statesByIndexes,
+                    parametersByCrc32);
+                state.Transitions.Add(newTransition);
             }
         }
 
@@ -155,11 +158,11 @@ internal sealed partial class SerializedAssetsManager
                 GlobalManagersAssetsFileInstance,
                 curveBinding,
                 _crc32Cache);
-            editableClip.AnimationCurves.Add(editableCurve);
+            editableClip.Curves.Add(editableCurve);
         }
 
         List<EditableAnimationCurve> curvesWithDimension = [];
-        foreach (EditableAnimationCurve curve in editableClip.AnimationCurves)
+        foreach (EditableAnimationCurve curve in editableClip.Curves)
         {
             curvesWithDimension.Add(curve);
             if (curve is not EditableAnimationTransformCurve)

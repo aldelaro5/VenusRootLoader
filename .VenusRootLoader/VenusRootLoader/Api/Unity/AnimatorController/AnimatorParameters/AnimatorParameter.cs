@@ -1,32 +1,33 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using CommunityToolkit.Diagnostics;
 using VenusRootLoader.Utility;
 
-namespace VenusRootLoader.Api.Unity.AnimatorController;
+namespace VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 
-public closed class EditableAnimatorParameter
+public closed class AnimatorParameter
 {
-    internal static EditableAnimatorParameter ReadFromSerialized(
+    internal static AnimatorParameter ReadFromSerialized(
         AssetTypeValueField parameter,
         AssetTypeValueField parametersDefaultValues,
         out uint crc32ParameterName)
     {
         crc32ParameterName = parameter["m_ID"].AsUInt;
-        EditableAnimatorParameter editableParameter = parameter["m_Type"].AsUInt switch
+        AnimatorParameter newParameter = parameter["m_Type"].AsUInt switch
         {
-            1 => new EditableFloatAnimatorParameter(
+            1 => new AnimatorParameterFloat(
                 parametersDefaultValues["m_FloatValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsFloat),
-            3 => new EditableIntAnimatorParameter(
+            3 => new AnimatorParameterInt(
                 parametersDefaultValues["m_IntValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsInt),
-            4 => new EditableBoolAnimatorParameter(
+            4 => new AnimatorParameterBool(
                 false,
                 parametersDefaultValues["m_BoolValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsBool),
-            9 => new EditableBoolAnimatorParameter(
+            9 => new AnimatorParameterBool(
                 true,
                 parametersDefaultValues["m_BoolValues"]["Array"][(int)parameter["m_Index"].AsUInt].AsBool),
-            _ => throw new ArgumentOutOfRangeException()
+            _ => ThrowHelper.ThrowArgumentOutOfRangeException<AnimatorParameter>()
         };
-        return editableParameter;
+        return newParameter;
     }
 
     internal void SerializeToUnity(
@@ -42,7 +43,7 @@ public closed class EditableAnimatorParameter
         parameterData["m_ID"].AsUInt = crc32Name;
         switch (this)
         {
-            case EditableFloatAnimatorParameter floatParameter:
+            case AnimatorParameterFloat floatParameter:
                 parameterData["m_Type"].AsUInt = 1;
                 AssetTypeValueField newFloatDefault =
                     ValueBuilder.DefaultValueFieldFromArrayTemplate(floatDefaultValues);
@@ -50,14 +51,14 @@ public closed class EditableAnimatorParameter
                 parameterData["m_Index"].AsUInt = (uint)floatDefaultValues.AsArray.size;
                 floatDefaultValues.Children.Add(newFloatDefault);
                 break;
-            case EditableIntAnimatorParameter intParameter:
+            case AnimatorParameterInt intParameter:
                 parameterData["m_Type"].AsUInt = 3;
                 AssetTypeValueField newIntDefault = ValueBuilder.DefaultValueFieldFromArrayTemplate(intDefaultValues);
                 newIntDefault.AsInt = intParameter.DefaultValue;
                 parameterData["m_Index"].AsUInt = (uint)intDefaultValues.AsArray.size;
                 intDefaultValues.Children.Add(newIntDefault);
                 break;
-            case EditableBoolAnimatorParameter trueFalseParameter:
+            case AnimatorParameterBool trueFalseParameter:
                 parameterData["m_Type"].AsUInt = trueFalseParameter.IsTrigger ? 9u : 4u;
                 AssetTypeValueField newBoolDefault = ValueBuilder.DefaultValueFieldFromArrayTemplate(boolDefaultValues);
                 newBoolDefault.AsBool = trueFalseParameter.DefaultValue;
@@ -65,37 +66,5 @@ public closed class EditableAnimatorParameter
                 boolDefaultValues.Children.Add(newBoolDefault);
                 break;
         }
-    }
-}
-
-public sealed class EditableBoolAnimatorParameter : EditableAnimatorParameter
-{
-    public bool DefaultValue { get; set; }
-    public bool IsTrigger { get; set; }
-
-    public EditableBoolAnimatorParameter(bool isTrigger, bool defaultValue)
-    {
-        DefaultValue = defaultValue;
-        IsTrigger = isTrigger;
-    }
-}
-
-public sealed class EditableFloatAnimatorParameter : EditableAnimatorParameter
-{
-    public float DefaultValue { get; set; }
-
-    public EditableFloatAnimatorParameter(float defaultValue)
-    {
-        DefaultValue = defaultValue;
-    }
-}
-
-public sealed class EditableIntAnimatorParameter : EditableAnimatorParameter
-{
-    public int DefaultValue { get; set; }
-
-    public EditableIntAnimatorParameter(int defaultValue)
-    {
-        DefaultValue = defaultValue;
     }
 }

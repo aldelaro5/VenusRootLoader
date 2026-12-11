@@ -9,10 +9,10 @@ public sealed class EditableAnimationClip
 
     public EditableAnimationClip(string name) => Name = name;
 
-    public List<EditableAnimationCurve> AnimationCurves { get; } = [];
+    public List<EditableAnimationCurve> Curves { get; } = [];
 
     internal Lazy<List<EditableAnimationCurve>> FilteredCurves => new(() =>
-        [.. AnimationCurves.Where(x => x.KeyFrames.Count > 0)]);
+        [.. Curves.Where(x => x.KeyFrames.Count > 0)]);
 
     public List<EditableAnimationEvent> Events { get; } = [];
     public bool PlayOnLoop { get; set; } = true;

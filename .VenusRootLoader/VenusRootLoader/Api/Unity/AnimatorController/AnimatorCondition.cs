@@ -1,58 +1,56 @@
 using AssetsTools.NET;
+using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
 public enum AnimationConditionMode
 {
-    IsTrue = 1,
-    IsFalse = 2,
-    GreaterThan = 3,
-    LessThan = 4,
-    Equals = 6,
-    NotEquals = 7
+    ParameterIsTrue = 1,
+    ParameterIsFalse = 2,
+    ParameterIsGreaterThanValue = 3,
+    ParameterIsLessThanValue = 4,
+    ParameterIsEqualToValue = 6,
+    ParameterIsNotEqualToValue = 7
 }
 
-public sealed class EditableAnimatorCondition
+public sealed class AnimatorCondition
 {
-    public EditableAnimatorParameter Parameter { get; set; }
+    public AnimatorParameter Parameter { get; set; }
     public AnimationConditionMode Mode { get; set; }
     public float FloatValueThreshold { get; set; }
 
-    public EditableAnimatorCondition(EditableAnimatorParameter parameter, AnimationConditionMode mode)
+    public AnimatorCondition(AnimatorParameter parameter, AnimationConditionMode mode)
     {
         Parameter = parameter;
         Mode = mode;
     }
 
-    public EditableAnimatorCondition(
-        EditableAnimatorParameter parameter,
-        AnimationConditionMode mode,
-        float floatValueThreshold)
+    public AnimatorCondition(AnimatorParameter parameter, AnimationConditionMode mode, float floatValueThreshold)
     {
         Parameter = parameter;
         Mode = mode;
         FloatValueThreshold = floatValueThreshold;
     }
 
-    internal static EditableAnimatorCondition ReadFromSerialized(
-        Dictionary<uint, EditableAnimatorParameter> parametersByCrc32,
+    internal static AnimatorCondition ReadFromSerialized(
+        Dictionary<uint, AnimatorParameter> parametersByCrc32,
         AssetTypeValueField condition)
     {
         AssetTypeValueField conditionData = condition["data"];
         uint crc32ParameterName = conditionData["m_EventID"].AsUInt;
         AnimationConditionMode mode = (AnimationConditionMode)conditionData["m_ConditionMode"].AsUInt;
 
-        EditableAnimatorCondition editableStateTransitionCondition = new(
+        AnimatorCondition stateTransitionCondition = new(
             parametersByCrc32[crc32ParameterName],
             mode,
             conditionData["m_EventThreshold"].AsFloat);
-        return editableStateTransitionCondition;
+        return stateTransitionCondition;
     }
 
     internal void SerializeToUnity(
         AssetTypeValueField conditionData,
-        Dictionary<EditableAnimatorParameter, string> parametersToNames)
+        Dictionary<AnimatorParameter, string> parametersToNames)
     {
         conditionData["m_EventID"].AsUInt = Crc32Algorithm.HashUtf8(parametersToNames[Parameter]);
         conditionData["m_ConditionMode"].AsInt = (int)Mode;

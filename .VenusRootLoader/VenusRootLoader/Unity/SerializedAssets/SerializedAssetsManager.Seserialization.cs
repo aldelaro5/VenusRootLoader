@@ -5,6 +5,7 @@ using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 using VenusRootLoader.Api.Unity.AnimatorController;
+using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Utility;
 
@@ -56,10 +57,10 @@ internal sealed partial class SerializedAssetsManager
     {
         newController["m_Name"].AsString = namedId;
         newController["m_ControllerSize"].AsUInt =
-            (uint)(592 + editableController.AnimationStates.Sum(x =>
+            (uint)(592 + editableController.States.Sum(x =>
                            (x.Value.Clip is not null ? 296 : 144) +
                            x.Value.Transitions.Sum(y => 80 + y.Conditions.Count * 32))
-                       + editableController.Parameters.Values.Sum(x => x is EditableBoolAnimatorParameter ? 17 : 20));
+                       + editableController.Parameters.Values.Sum(x => x is AnimatorParameterBool ? 17 : 20));
 
         SortedDictionary<uint, string> tosEntries = new()
         {
@@ -76,7 +77,7 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField intDefaultValues = defaultValuesData["m_IntValues"]["Array"];
         AssetTypeValueField boolDefaultValues = defaultValuesData["m_BoolValues"]["Array"];
 
-        foreach (KeyValuePair<string, EditableAnimatorParameter> parameter in editableController.Parameters)
+        foreach (KeyValuePair<string, AnimatorParameter> parameter in editableController.Parameters)
         {
             AssetTypeValueField parameterData = ValueBuilder.DefaultValueFieldFromArrayTemplate(parameters);
             parameter.Value.SerializeToUnity(
@@ -91,19 +92,19 @@ internal sealed partial class SerializedAssetsManager
 
         AssetTypeValueField states =
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
-        Dictionary<EditableAnimatorState, (uint Index, string Name)> statesToIdentifiers = editableController
-            .AnimationStates
+        Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers = editableController
+            .States
             .Select((x, i) => new
             {
                 x,
                 i
             })
             .ToDictionary(x => x.x.Value, x => ((uint)x.i, x.x.Key));
-        Dictionary<EditableAnimatorParameter, string> parametersToNames = editableController
+        Dictionary<AnimatorParameter, string> parametersToNames = editableController
             .Parameters
             .ToDictionary(x => x.Value, x => x.Key);
         List<EditableAnimationClip> orderedClips = [];
-        foreach (KeyValuePair<string, EditableAnimatorState> state in editableController.AnimationStates)
+        foreach (KeyValuePair<string, AnimatorState> state in editableController.States)
         {
             AssetTypeValueField stateData = ValueBuilder.DefaultValueFieldFromArrayTemplate(states);
             state.Value.SerializeToUnity(
@@ -238,7 +239,7 @@ internal sealed partial class SerializedAssetsManager
         HashSet<AssetPPtr> assetsDependencies)
     {
         newClip["m_Name"].AsString = editableClip.Name;
-        newClip["m_HasGenericRootTransform"].AsBool = editableClip.AnimationCurves
+        newClip["m_HasGenericRootTransform"].AsBool = editableClip.Curves
             .Any(x => x.GameObjectPath == ""
                       && x is EditableAnimationTransformCurve transformCurve
                       && transformCurve.CurveType != TransformCurveType.Scale);

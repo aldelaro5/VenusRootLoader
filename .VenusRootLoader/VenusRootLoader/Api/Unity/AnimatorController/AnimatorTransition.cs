@@ -1,28 +1,29 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
-public sealed class EditableAnimatorTransition
+public sealed class AnimatorTransition
 {
-    public EditableAnimatorState DestinationState { get; set; }
+    public AnimatorState DestinationState { get; set; }
 
-    public EditableAnimatorTransition(EditableAnimatorState destinationState) => DestinationState = destinationState;
+    public AnimatorTransition(AnimatorState destinationState) => DestinationState = destinationState;
 
-    public List<EditableAnimatorCondition> Conditions { get; } = [];
+    public List<AnimatorCondition> Conditions { get; } = [];
     public float TransitionDuration { get; set; }
     public float TransitionOffset { get; set; }
     public float ExitTime { get; set; }
 
-    internal static EditableAnimatorTransition ReadFromSerialized(
+    internal static AnimatorTransition ReadFromSerialized(
         AssetTypeValueField transition,
-        Dictionary<int, EditableAnimatorState> statesByIndexes,
-        Dictionary<uint, EditableAnimatorParameter> parametersByCrc32)
+        Dictionary<int, AnimatorState> statesByIndexes,
+        Dictionary<uint, AnimatorParameter> parametersByCrc32)
     {
         AssetTypeValueField transitionData = transition["data"];
         uint destinationStateIndex = transitionData["m_DestinationState"].AsUInt;
-        EditableAnimatorTransition editableTransition = new(statesByIndexes[(int)destinationStateIndex])
+        AnimatorTransition newTransition = new(statesByIndexes[(int)destinationStateIndex])
         {
             TransitionDuration = transitionData["m_TransitionDuration"].AsFloat,
             TransitionOffset = transitionData["m_TransitionOffset"].AsFloat,
@@ -32,19 +33,18 @@ public sealed class EditableAnimatorTransition
         AssetTypeValueField conditions = transitionData["m_ConditionConstantArray"]["Array"];
         foreach (AssetTypeValueField condition in conditions)
         {
-            EditableAnimatorCondition editableCondition =
-                EditableAnimatorCondition.ReadFromSerialized(parametersByCrc32, condition);
-            editableTransition.Conditions.Add(editableCondition);
+            AnimatorCondition newCondition = AnimatorCondition.ReadFromSerialized(parametersByCrc32, condition);
+            newTransition.Conditions.Add(newCondition);
         }
 
-        return editableTransition;
+        return newTransition;
     }
 
     internal void SerializeToUnity(
         AssetTypeValueField transitionData,
-        EditableAnimatorState state,
-        Dictionary<EditableAnimatorState, (uint Index, string Name)> statesToIdentifiers,
-        Dictionary<EditableAnimatorParameter, string> parametersToNames,
+        AnimatorState state,
+        Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers,
+        Dictionary<AnimatorParameter, string> parametersToNames,
         string statePath,
         IDictionary<uint, string> tosEntries)
     {
@@ -71,7 +71,7 @@ public sealed class EditableAnimatorTransition
         transitionData["m_CanTransitionToSelf"].AsBool = true;
 
         AssetTypeValueField conditions = transitionData["m_ConditionConstantArray"]["Array"];
-        foreach (EditableAnimatorCondition condition in Conditions)
+        foreach (AnimatorCondition condition in Conditions)
         {
             AssetTypeValueField conditionData = ValueBuilder.DefaultValueFieldFromArrayTemplate(conditions);
             condition.SerializeToUnity(conditionData["data"], parametersToNames);

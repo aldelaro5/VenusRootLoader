@@ -1,23 +1,24 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using VenusRootLoader.Api.Unity.AnimationClip;
+using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
-public sealed class EditableAnimatorState
+public sealed class AnimatorState
 {
     public EditableAnimationClip? Clip { get; set; }
 
-    internal EditableAnimatorState(EditableAnimationClip? editableAnimationClip)
+    public AnimatorState(EditableAnimationClip? editableAnimationClip)
     {
         Clip = editableAnimationClip;
     }
 
-    public List<EditableAnimatorTransition> Transitions { get; } = [];
+    public List<AnimatorTransition> Transitions { get; } = [];
     public bool WriteDefaultValuesToNonAnimatedProperties { get; set; } = true;
 
-    internal static EditableAnimatorState ReadFromSerialized(
+    internal static AnimatorState ReadFromSerialized(
         AssetTypeValueField stateData,
         List<EditableAnimationClip> clipsInController)
     {
@@ -26,18 +27,18 @@ public sealed class EditableAnimatorState
         uint? clipId = hasClip
             ? blendTreeArray[0]["data"]["m_NodeArray"]["Array"][0]["data"]["m_ClipID"].AsUInt
             : null;
-        EditableAnimatorState editableState = new(hasClip ? clipsInController[(int)clipId!.Value] : null)
+        AnimatorState state = new(hasClip ? clipsInController[(int)clipId!.Value] : null)
         {
             WriteDefaultValuesToNonAnimatedProperties = stateData["m_WriteDefaultValues"].AsBool,
         };
-        return editableState;
+        return state;
     }
 
     internal void SerializeToUnity(
         string name,
         AssetTypeValueField stateData,
-        Dictionary<EditableAnimatorState, (uint Index, string Name)> statesToIdentifiers,
-        Dictionary<EditableAnimatorParameter, string> parametersToNames,
+        Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers,
+        Dictionary<AnimatorParameter, string> parametersToNames,
         AssetTypeValueField blendTreeConstantPrototype,
         IDictionary<uint, string> tosEntries,
         List<EditableAnimationClip> orderedClips,
@@ -77,7 +78,7 @@ public sealed class EditableAnimatorState
         }
 
         AssetTypeValueField transitions = stateData["m_TransitionConstantArray"]["Array"];
-        foreach (EditableAnimatorTransition transition in Transitions)
+        foreach (AnimatorTransition transition in Transitions)
         {
             AssetTypeValueField transitionData = ValueBuilder.DefaultValueFieldFromArrayTemplate(transitions);
             transition.SerializeToUnity(

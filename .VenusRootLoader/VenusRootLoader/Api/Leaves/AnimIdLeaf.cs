@@ -16,7 +16,7 @@ public sealed class AnimIdLeaf : Leaf
         internal bool IsSprite { get; set; }
     }
 
-    public EditableAnimatorController? DefaultAnimatorController { get; set; }
+    public AnimIdController? DefaultAnimatorController { get; set; }
 
     public float ShadowSize { get; set; } = 1.0f;
     public Vector3 StartingScale { get; set; } = Vector3.one;

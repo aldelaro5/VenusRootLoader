@@ -48,7 +48,7 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 continue;
             }
 
-            animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadControllerFromSerialized(
+            animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadAnimIdControllerFromSerialized(
                 _serializedAssetsManager.ResourcesAssetsFileInstance,
                 controllerPathId[0]);
         }

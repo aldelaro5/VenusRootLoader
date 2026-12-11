@@ -51,16 +51,16 @@ internal sealed partial class SerializedAssetsManager
 
     private void SerializeControllerToUnity(
         string namedId,
-        EditableAnimatorController editableController,
+        AnimIdController animIdController,
         AssetTypeValueField newController,
         HashSet<AssetPPtr> assetDependencies)
     {
         newController["m_Name"].AsString = namedId;
         newController["m_ControllerSize"].AsUInt =
-            (uint)(592 + editableController.States.Sum(x =>
+            (uint)(592 + animIdController.Animstates.Sum(x =>
                            (x.Value.Clip is not null ? 296 : 144) +
                            x.Value.Transitions.Sum(y => 80 + y.Conditions.Count * 32))
-                       + editableController.Parameters.Values.Sum(x => x is AnimatorParameterBool ? 17 : 20));
+                       + animIdController.Parameters.Values.Sum(x => x is AnimatorParameterBool ? 17 : 20));
 
         SortedDictionary<uint, string> tosEntries = new()
         {
@@ -77,7 +77,7 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField intDefaultValues = defaultValuesData["m_IntValues"]["Array"];
         AssetTypeValueField boolDefaultValues = defaultValuesData["m_BoolValues"]["Array"];
 
-        foreach (KeyValuePair<string, AnimatorParameter> parameter in editableController.Parameters)
+        foreach (KeyValuePair<string, AnimatorParameter> parameter in animIdController.Parameters)
         {
             AssetTypeValueField parameterData = ValueBuilder.DefaultValueFieldFromArrayTemplate(parameters);
             parameter.Value.SerializeToUnity(
@@ -92,17 +92,17 @@ internal sealed partial class SerializedAssetsManager
 
         AssetTypeValueField states =
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
-        Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers = editableController.States
+        Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers = animIdController.Animstates
             .Select((x, i) => new
             {
                 x,
                 i
             })
             .ToDictionary(x => x.x.Value, x => ((uint)x.i, x.x.Key));
-        Dictionary<AnimatorParameter, string> parametersToNames = editableController.Parameters
+        Dictionary<AnimatorParameter, string> parametersToNames = animIdController.Parameters
             .ToDictionary(x => x.Value, x => x.Key);
         List<EditableAnimationClip> orderedClips = [];
-        foreach (KeyValuePair<string, AnimatorState> state in editableController.States)
+        foreach (KeyValuePair<string, AnimatorState> state in animIdController.Animstates)
         {
             AssetTypeValueField stateData = ValueBuilder.DefaultValueFieldFromArrayTemplate(states);
             state.Value.SerializeToUnity(

@@ -9,7 +9,7 @@ namespace VenusRootLoader.Api;
 
 public partial class Venus
 {
-    public EditableAnimatorController MakeAnimatorControllerFromAssetBundleEditable(
+    public AnimIdController MakeAnimatorControllerFromAssetBundleEditable(
         string assetBundleFullPath,
         string assetPathInBundle)
     {
@@ -21,7 +21,7 @@ public partial class Venus
             assetPath += ".controller";
 
         List<long> pathIds = SerializedAssetsManager.GetPathIdsFromNamedAssetInCab(fileInstance, assetPath);
-        return SerializedAssetsManager.ReadControllerFromSerialized(fileInstance, pathIds[0]);
+        return SerializedAssetsManager.ReadAnimIdControllerFromSerialized(fileInstance, pathIds[0]);
     }
 
     public EditableAnimationClip MakeAnimationClipFromAssetBundleEditable(

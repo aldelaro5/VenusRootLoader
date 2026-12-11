@@ -1,5 +1,7 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
+using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame.KeyFrameWithValueCollection;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 
@@ -7,10 +9,11 @@ namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
 public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
 {
-    public SortedList<int, EditableAnimationKeyframeAsset> KeyFrames { get; } = [];
+    public override IKeyFrameCollection KeyFrames => KeyFramesWithValues;
+    public KeyFrameWithValueCollection KeyFramesWithValues { get; } = [];
     public EditableAnimationSpriteCurve(string path) : base(path) { }
 
-    internal override IList<int> GetKeyFrameTimes() => KeyFrames.Keys;
+    internal override IList<int> GetKeyFrameTimes() => KeyFramesWithValues.FrameNumbers;
 
     internal override Lazy<bool> IsConstantCurve => new(() => false);
 
@@ -21,17 +24,17 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
     {
         AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
         newConstant.AsFloat = pPtrMapping.Count;
-        pPtrMapping.Add(convertSpriteReferenceToPPtr(KeyFrames.Values[0].Value));
+        pPtrMapping.Add(convertSpriteReferenceToPPtr(KeyFramesWithValues.Values[0].Value));
         constantsArray.Children.Add(newConstant);
-        foreach (EditableAnimationKeyframeAsset keyFrame in KeyFrames.Values)
+        foreach (KeyFrameSprite keyFrame in KeyFramesWithValues.Values)
             keyFrame.MappedValue = newConstant.AsFloat;
     }
 
     internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
     {
         AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
-        float start = KeyFrames.Values[0].MappedValue;
-        float stop = KeyFrames.Values[^1].MappedValue;
+        float start = KeyFramesWithValues.Values[0].MappedValue;
+        float stop = KeyFramesWithValues.Values[^1].MappedValue;
         newValueDelta["m_Start"].AsFloat = start;
         newValueDelta["m_Stop"].AsFloat = stop;
         valueDeltasArray.Children.Add(newValueDelta);
@@ -43,7 +46,7 @@ public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
         List<AssetPPtr> pPtrMapping,
         Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
-        foreach (KeyValuePair<int, EditableAnimationKeyframeAsset> keyframePPtr in KeyFrames)
+        foreach (KeyValuePair<int, KeyFrameSprite> keyframePPtr in KeyFramesWithValues)
         {
             float timeInSeconds = keyframePPtr.Key / 60f;
             if (!streamedFrames.TryGetValue(

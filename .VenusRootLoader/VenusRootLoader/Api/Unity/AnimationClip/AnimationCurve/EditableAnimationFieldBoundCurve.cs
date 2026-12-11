@@ -1,5 +1,7 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
+using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame.KeyFrameWithValueCollection;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
@@ -21,7 +23,8 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
 {
     public string FieldName { get; set; }
     public FieldCurveBindingType CurveType { get; set; }
-    public SortedList<int, EditableAnimationKeyframeFloat> KeyFrames { get; } = [];
+    public override IKeyFrameCollection KeyFrames => KeyFramesWithValues;
+    public KeyFrameWithFloatValueCollection KeyFramesWithValues { get; } = [];
 
     public EditableAnimationFieldBoundCurve(
         string gameObjectPath,
@@ -32,10 +35,10 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         CurveType = curveType;
     }
 
-    internal override IList<int> GetKeyFrameTimes() => KeyFrames.Keys;
+    internal override IList<int> GetKeyFrameTimes() => KeyFramesWithValues.FrameNumbers;
 
-    internal override Lazy<bool> IsConstantCurve => new(() => KeyFrames.Values.All(x =>
-        x.Value == KeyFrames.Values[0].Value &&
+    internal override Lazy<bool> IsConstantCurve => new(() => KeyFramesWithValues.Values.All(x =>
+        x.Value == KeyFramesWithValues.Values[0].Value &&
         x is { InSlope: 0, OutSlope: 0 or float.PositiveInfinity }));
 
     internal override void FillConstants(
@@ -44,15 +47,15 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
         AssetTypeValueField newConstant = ValueBuilder.DefaultValueFieldFromArrayTemplate(constantsArray);
-        newConstant.AsFloat = KeyFrames.Values[0].Value;
+        newConstant.AsFloat = KeyFramesWithValues.Values[0].Value;
         constantsArray.Children.Add(newConstant);
     }
 
     internal override void FillValueDeltas(AssetTypeValueField valueDeltasArray)
     {
         AssetTypeValueField newValueDelta = ValueBuilder.DefaultValueFieldFromArrayTemplate(valueDeltasArray);
-        float start = KeyFrames.Values[0].Value;
-        float stop = KeyFrames.Values[^1].Value;
+        float start = KeyFramesWithValues.Values[0].Value;
+        float stop = KeyFramesWithValues.Values[^1].Value;
         bool isConstant = IsConstantCurve.Value;
         newValueDelta["m_Start"].AsFloat = isConstant
             ? start
@@ -73,7 +76,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         List<AssetPPtr> pPtrMapping,
         Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr)
     {
-        foreach (KeyValuePair<int, EditableAnimationKeyframeFloat> keyframeFloat in KeyFrames)
+        foreach (KeyValuePair<int, KeyFrameFloat> keyframeFloat in KeyFramesWithValues)
         {
             float timeInSeconds = keyframeFloat.Key / 60f;
             if (!streamedFrames.TryGetValue(

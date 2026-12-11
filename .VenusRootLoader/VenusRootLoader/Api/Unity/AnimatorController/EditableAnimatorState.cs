@@ -55,7 +55,7 @@ public sealed class EditableAnimatorState
 
         stateData["m_Speed"].AsFloat = 1f;
         stateData["m_WriteDefaultValues"].AsBool = WriteDefaultValuesToNonAnimatedProperties;
-        stateData["m_Loop"].AsBool = Clip is null || Clip.Loop || Clip.FilteredCurves.Value.Count == 0;
+        stateData["m_Loop"].AsBool = Clip is null || Clip.PlayOnLoop || Clip.FilteredCurves.Value.Count == 0;
 
         AssetTypeValueField blendTreeConstantIndexArray = stateData["m_BlendTreeConstantIndexArray"]["Array"];
         AssetTypeValueField blendTreeConstantIndex =

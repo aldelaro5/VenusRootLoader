@@ -4,11 +4,11 @@ namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame.KeyFra
 
 public sealed class KeyFrameWithValueCollection : KeyFrameWithValueCollection<KeyFrameSprite>
 {
-    public void Add(int key, SpriteAssetReference value) => Keyframes.Add(key, new(value));
+    public void Add(int frameNumber, SpriteAssetReference value) => KeyFramesWithValues.Add(frameNumber, new(value));
 
     public void SetAllValues(SpriteAssetReference value)
     {
-        foreach (KeyFrameSprite keyFrame in Keyframes.Values)
+        foreach (KeyFrameSprite keyFrame in KeyFramesWithValues.Values)
             keyFrame.Value = value;
     }
 }

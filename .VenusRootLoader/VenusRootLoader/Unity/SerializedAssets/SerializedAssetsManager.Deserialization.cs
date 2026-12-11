@@ -140,7 +140,7 @@ internal sealed partial class SerializedAssetsManager
         EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { PathIdInBundle = pathId };
 
         AssetTypeValueField muscleClip = clip["m_MuscleClip"];
-        editableClip.Loop = muscleClip["m_LoopTime"].AsBool;
+        editableClip.PlayOnLoop = muscleClip["m_LoopTime"].AsBool;
         foreach (AssetTypeValueField animationEvent in clip["m_Events"]["Array"])
         {
             EditableAnimationEvent newAnimationEvent = EditableAnimationEvent.ReadFromSerialized(animationEvent);

@@ -18,7 +18,7 @@ public sealed class KeyFrameFloat : KeyFrame
         Value = value;
     }
 
-    internal void AddDataToStreamedFrames(
+    internal void AddDataToStreamedCurveKey(
         int baseBindingIndex,
         List<SerializedAssetsManager.StreamedCurveKey> streamedCurveKeys)
     {

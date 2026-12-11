@@ -1,4 +1,5 @@
 using AssetsTools.NET;
+using CommunityToolkit.Diagnostics;
 using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 using VenusRootLoader.Utility;
 
@@ -52,7 +53,13 @@ public sealed class AnimatorCondition
         AssetTypeValueField conditionData,
         Dictionary<AnimatorParameter, string> parametersToNames)
     {
-        conditionData["m_EventID"].AsUInt = Crc32Algorithm.HashUtf8(parametersToNames[Parameter]);
+        if (!parametersToNames.TryGetValue(Parameter, out string parameterName))
+        {
+            ThrowHelper.ThrowInvalidOperationException(
+                "This parameter does not exist on the controller of this condition.");
+        }
+
+        conditionData["m_EventID"].AsUInt = Crc32Algorithm.HashUtf8(parameterName);
         conditionData["m_ConditionMode"].AsInt = (int)Mode;
         conditionData["m_EventThreshold"].AsFloat = FloatValueThreshold;
     }

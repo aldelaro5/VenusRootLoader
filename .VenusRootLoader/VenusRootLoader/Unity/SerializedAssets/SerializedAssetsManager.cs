@@ -23,7 +23,6 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     private readonly BudLoaderContext _budLoaderContext;
     private readonly IFileSystem _fileSystem;
     private readonly ILogger<SerializedAssetsManager> _logger;
-    private readonly Crc32Cache _crc32Cache;
     private readonly MonoScriptCache _monoScriptCache;
     private readonly ILeavesRegistry<AnimIdLeaf> _animIdLeavesRegistry;
 
@@ -40,6 +39,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         UseRefTypeManagerCache = true,
         UseQuickLookup = true
     };
+
+    public Crc32Cache Crc32Cache { get; }
 
     public AssetsFileInstance ResourcesAssetsFileInstance { get; }
     public AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
@@ -68,9 +69,10 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         _budLoaderContext = budLoaderContext;
         _fileSystem = fileSystem;
         _logger = logger;
-        _crc32Cache = crc32Cache;
         _monoScriptCache = monoScriptCache;
         _animIdLeavesRegistry = animIdLeavesRegistry;
+
+        Crc32Cache = crc32Cache;
 
         _logger.LogDebug("Setting up SerializedAssetsManager...");
         Stopwatch stopwatch = Stopwatch.StartNew();
@@ -187,7 +189,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
             pathIdBeeIdleClip);
         ClipPrototype = MakeClipPrototype(beeIdleClipBaseField.Clone());
 
-        _crc32Cache.Init(AssetsManager, ResourcesAssetsFileInstance);
+        Crc32Cache.AddAssetsFileToCache(AssetsManager, ResourcesAssetsFileInstance);
         _monoScriptCache.Init(
             AssetsManager,
             GlobalManagersAssetsFileInstance,

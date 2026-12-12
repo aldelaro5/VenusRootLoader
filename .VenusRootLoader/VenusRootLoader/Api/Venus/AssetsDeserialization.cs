@@ -21,6 +21,7 @@ public partial class Venus
             assetPath += ".controller";
 
         List<long> pathIds = SerializedAssetsManager.GetPathIdsFromNamedAssetInCab(fileInstance, assetPath);
+        SerializedAssetsManager.Crc32Cache.AddAssetsFileToCache(SerializedAssetsManager.AssetsManager, fileInstance);
         return SerializedAssetsManager.ReadAnimIdControllerFromSerialized(fileInstance, pathIds[0]);
     }
 
@@ -36,6 +37,7 @@ public partial class Venus
             assetPath += ".anim";
 
         List<long> pathIds = SerializedAssetsManager.GetPathIdsFromNamedAssetInCab(fileInstance, assetPath);
+        SerializedAssetsManager.Crc32Cache.AddAssetsFileToCache(SerializedAssetsManager.AssetsManager, fileInstance);
         return SerializedAssetsManager.ReadClipFromSerialized(fileInstance, new(0, pathIds[0]));
     }
 }

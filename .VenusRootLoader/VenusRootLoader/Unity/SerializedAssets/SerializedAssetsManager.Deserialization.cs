@@ -157,7 +157,7 @@ internal sealed partial class SerializedAssetsManager
                 AssetsManager,
                 GlobalManagersAssetsFileInstance,
                 curveBinding,
-                _crc32Cache);
+                Crc32Cache);
             editableClip.Curves.Add(editableCurve);
         }
 

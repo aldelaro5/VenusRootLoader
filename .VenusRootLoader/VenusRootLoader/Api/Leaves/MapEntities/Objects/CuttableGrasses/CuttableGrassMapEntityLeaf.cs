@@ -1,4 +1,5 @@
 using UnityEngine;
+using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Api.Leaves.MapEntities.Objects.CuttableGrasses;
 
@@ -35,5 +36,11 @@ public closed class CuttableGrassMapEntityLeaf : ObjectMapEntityLeaf
         InternalBoxColSize = new(1.5f, 20f, 0.75f);
         EntityStartingPosition = startingPosition;
         Grass = grass;
+    }
+
+    internal override void InitializeFromExisting()
+    {
+        ILeavesRegistry<CuttableGrassLeaf> cuttableGrassRegistry = RegistryResolver.Resolve<CuttableGrassLeaf>();
+        Grass = new(cuttableGrassRegistry.GetByGameId(InternalData[0].Value));
     }
 }

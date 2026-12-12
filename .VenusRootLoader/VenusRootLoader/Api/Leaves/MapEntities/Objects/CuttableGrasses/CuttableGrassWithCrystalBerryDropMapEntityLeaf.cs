@@ -70,6 +70,7 @@ public sealed class CuttableGrassWithCrystalBerryDropMapEntityLeaf : CuttableGra
 
     internal override void InitializeFromExisting()
     {
+        base.InitializeFromExisting();
         ILeavesRegistry<CrystalBerryLeaf> crystalBerriesRegistry = RegistryResolver.Resolve<CrystalBerryLeaf>();
         CrystalBerryDroppedWhenCut = new(crystalBerriesRegistry.GetByGameId(InternalData[1].Value));
     }

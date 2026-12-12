@@ -141,64 +141,71 @@ internal sealed class Crc32Cache
 
     internal readonly Dictionary<uint, string> GameObjectPaths = new() { { 0, string.Empty } };
 
-    private AssetTypeValueIterator? _iterator;
-    private RefTypeManager _refTypeManager = null!;
-    private AssetsFileReader _reader = null!;
-
     internal void Init(AssetsManager manager, AssetsFileInstance resourcesFileInstance)
     {
-        _refTypeManager = manager.GetRefTypeManager(resourcesFileInstance);
         Stream baseStream = resourcesFileInstance.file.Reader.BaseStream;
-        _reader = new(baseStream);
+        AssetsFileReader reader = new(baseStream);
 
-        foreach (AssetFileInfo animatorFile in resourcesFileInstance.file.GetAssetsOfType(AssetClassID.Animator))
+        List<AssetFileInfo> animators = resourcesFileInstance.file.GetAssetsOfType(AssetClassID.Animator);
+        if (animators.Count == 0)
+            return;
+
+        AssetFileInfo firstAnimator = animators[0];
+        AssetTypeTemplateField templateField = manager.GetTemplateBaseField(resourcesFileInstance, firstAnimator);
+        reader.Position = firstAnimator.GetAbsoluteByteOffset(resourcesFileInstance.file);
+        AssetTypeValueIterator iterator = new(templateField, reader);
+        iterator.ReadNext();
+
+        foreach (AssetFileInfo animatorFile in animators)
         {
-            MoveIteratorToAsset(manager, resourcesFileInstance, animatorFile);
-            _iterator.ReadNext();
-            AssetPPtr pPtr = AssetPPtr.FromField(_iterator.ReadValueField());
+            AssetPPtr pPtr = AssetPPtr.FromField(iterator.ReadValueField());
             if (pPtr.IsNull())
                 continue;
             AssetFileInfo gameObjectFile = resourcesFileInstance.file.GetAssetInfo(pPtr.PathId);
-            AddGameObjectPathsToCacheRecursive(manager, resourcesFileInstance, gameObjectFile, "");
+            AddGameObjectPathsToCacheRecursive(iterator, manager, reader, resourcesFileInstance, gameObjectFile, "");
+
+            MoveIteratorToAsset(iterator, manager, reader, resourcesFileInstance, animatorFile);
+            iterator.ReadNext();
         }
     }
 
-    private void MoveIteratorToAsset(
+    private static void MoveIteratorToAsset(
+        AssetTypeValueIterator iterator,
         AssetsManager manager,
+        AssetsFileReader reader,
         AssetsFileInstance resourcesFileInstance,
         AssetFileInfo animatorFile)
     {
         AssetTypeTemplateField templateField = manager.GetTemplateBaseField(resourcesFileInstance, animatorFile);
-        _reader.Position = animatorFile.GetAbsoluteByteOffset(resourcesFileInstance.file);
-        if (_iterator is null)
-            _iterator = new(templateField, _reader, _refTypeManager);
-        else
-            _iterator.Reset(templateField, _reader);
+        reader.Position = animatorFile.GetAbsoluteByteOffset(resourcesFileInstance.file);
+        iterator.Reset(templateField, reader);
     }
 
     private void AddGameObjectPathsToCacheRecursive(
+        AssetTypeValueIterator iterator,
         AssetsManager manager,
+        AssetsFileReader reader,
         AssetsFileInstance resourcesFileInstance,
         AssetFileInfo parentGameObject,
         string parentPath)
     {
-        MoveIteratorToAsset(manager, resourcesFileInstance, parentGameObject);
-        _iterator.ReadNext();
-        _iterator.ReadNext();
-        _iterator.ReadNext();
-        _iterator.ReadNext();
-        AssetPPtr pPtrTransform = AssetPPtr.FromField(_iterator.ReadValueField());
+        MoveIteratorToAsset(iterator, manager, reader, resourcesFileInstance, parentGameObject);
+        iterator.ReadNext();
+        iterator.ReadNext();
+        iterator.ReadNext();
+        iterator.ReadNext();
+        AssetPPtr pPtrTransform = AssetPPtr.FromField(iterator.ReadValueField());
 
         AssetFileInfo transformFile = resourcesFileInstance.file.GetAssetInfo(pPtrTransform.PathId);
-        MoveIteratorToAsset(manager, resourcesFileInstance, transformFile);
-        while (_iterator.ReadNext())
+        MoveIteratorToAsset(iterator, manager, reader, resourcesFileInstance, transformFile);
+        while (iterator.ReadNext())
         {
-            if (_iterator.TempField.Name == "m_Children")
+            if (iterator.TempField.Name == "m_Children")
                 break;
         }
 
-        _iterator.ReadNext();
-        AssetTypeValueField transformChildren = _iterator.ReadValueField();
+        iterator.ReadNext();
+        AssetTypeValueField transformChildren = iterator.ReadValueField();
 
         foreach (AssetTypeValueField child in transformChildren.Children)
         {
@@ -207,27 +214,33 @@ internal sealed class Crc32Cache
                 continue;
 
             AssetFileInfo childTransformFile = resourcesFileInstance.file.GetAssetInfo(pPtrChildTransform.PathId);
-            MoveIteratorToAsset(manager, resourcesFileInstance, childTransformFile);
-            _iterator.ReadNext();
-            AssetPPtr pPtrChildGameObject = AssetPPtr.FromField(_iterator.ReadValueField());
+            MoveIteratorToAsset(iterator, manager, reader, resourcesFileInstance, childTransformFile);
+            iterator.ReadNext();
+            AssetPPtr pPtrChildGameObject = AssetPPtr.FromField(iterator.ReadValueField());
             if (pPtrChildGameObject.IsNull())
                 continue;
 
             AssetFileInfo childGameObjectFile = resourcesFileInstance.file.GetAssetInfo(pPtrChildGameObject.PathId);
-            MoveIteratorToAsset(manager, resourcesFileInstance, childGameObjectFile);
-            while (_iterator.ReadNext())
+            MoveIteratorToAsset(iterator, manager, reader, resourcesFileInstance, childGameObjectFile);
+            while (iterator.ReadNext())
             {
-                if (_iterator.TempField.Name == "m_Name")
+                if (iterator.TempField.Name == "m_Name")
                     break;
             }
 
-            string childName = _iterator.ReadValueField().AsString;
+            string childName = iterator.ReadValueField().AsString;
             string path = string.IsNullOrEmpty(parentPath)
                 ? childName
                 : $"{parentPath}/{childName}";
             uint pathHash = Crc32Algorithm.HashUtf8(path);
             GameObjectPaths[pathHash] = path;
-            AddGameObjectPathsToCacheRecursive(manager, resourcesFileInstance, childGameObjectFile, path);
+            AddGameObjectPathsToCacheRecursive(
+                iterator,
+                manager,
+                reader,
+                resourcesFileInstance,
+                childGameObjectFile,
+                path);
         }
     }
 }

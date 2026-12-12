@@ -2,7 +2,6 @@ using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.Logging;
-using System.Diagnostics;
 using System.IO.Abstractions;
 using VenusRootLoader.Api;
 using VenusRootLoader.Api.Leaves;
@@ -71,11 +70,9 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         _logger = logger;
         _monoScriptCache = monoScriptCache;
         _animIdLeavesRegistry = animIdLeavesRegistry;
-
         Crc32Cache = crc32Cache;
 
-        _logger.LogDebug("Setting up SerializedAssetsManager...");
-        Stopwatch stopwatch = Stopwatch.StartNew();
+        _logger.LogInformation("Preparing AssetsTools.NET and the asset bundle...");
 
         string gameBundlePath = _fileSystem.Path.Combine(gameExecutionContext.DataDir, "data.unity3d");
         string gameManagedDirectoryPath = _fileSystem.Path.Combine(gameExecutionContext.DataDir, "Managed");
@@ -195,9 +192,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
             GlobalManagersAssetsFileInstance,
             ExternalsFileIds[GlobalManagersAssetsFileInstance]);
 
-        stopwatch.Stop();
-        long ms = stopwatch.ElapsedMilliseconds;
-        _logger.LogDebug("Done in {ms}ms", ms);
+        _logger.LogInformation("Done");
     }
 
     private static AssetsFileReader GetReaderForAsset(
@@ -345,16 +340,11 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 
     public void Dispose()
     {
-        _logger.LogDebug("Serializing all controllers to bundle...");
-        Stopwatch stopwatch = Stopwatch.StartNew();
-
+        _logger.LogInformation("Serializing and finalizing the asset bundle...");
         SerializeAllControllersToAssetBundle();
         FinalizeAssetBundle();
         WriteFinalBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, GeneratedAssetBundleFileName));
-
-        stopwatch.Stop();
-        long ms = stopwatch.ElapsedMilliseconds;
-        _logger.LogDebug("Done in {ms}ms", ms);
+        _logger.LogInformation("Done");
 
         AssetsManager.Files.Remove(VenusRootLoaderAssetsFileInstance);
         AssetsManager.UnloadAll(true);

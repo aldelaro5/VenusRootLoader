@@ -8,6 +8,7 @@ namespace VenusRootLoader.Unity.SerializedAssets;
 internal interface ISerializedAssetsManager : IDisposable
 {
     AssetsManager AssetsManager { get; }
+    Crc32Cache Crc32Cache { get; }
     AssetsFileInstance ResourcesAssetsFileInstance { get; }
     Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; }
 

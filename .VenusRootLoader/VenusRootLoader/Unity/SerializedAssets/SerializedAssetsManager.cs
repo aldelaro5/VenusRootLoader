@@ -144,13 +144,20 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 
         AssetFileInfo resourceManager =
             globalManagersFileInstance.file.GetAssetsOfType(AssetClassID.ResourceManager)[0];
-        AssetTypeValueField resourceManagerBaseField =
-            AssetsManager.GetBaseField(globalManagersFileInstance, resourceManager);
 
         long pathIdBeeController = -1;
         long pathIdBeeIdleClip = -1;
 
-        AssetTypeValueField resourcesContainers = resourceManagerBaseField["m_Container.Array"];
+        AssetTypeTemplateField templateField = AssetsManager.GetTemplateBaseField(
+            globalManagersFileInstance,
+            resourceManager);
+        RefTypeManager refTypeManager = AssetsManager.GetRefTypeManager(globalManagersFileInstance);
+        AssetsFileReader reader = GetReaderForAsset(globalManagersFileInstance, resourceManager);
+        AssetTypeValueIterator iterator = new(templateField, reader, refTypeManager);
+        iterator.ReadNext();
+        iterator.ReadNext();
+        AssetTypeValueField resourcesContainers = iterator.ReadValueField();
+
         foreach (AssetTypeValueField resourceContainer in resourcesContainers)
         {
             string path = resourceContainer[0].AsString;
@@ -189,6 +196,19 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         stopwatch.Stop();
         long ms = stopwatch.ElapsedMilliseconds;
         _logger.LogDebug("Done in {ms}ms", ms);
+    }
+
+    private static AssetsFileReader GetReaderForAsset(
+        AssetsFileInstance assetsFileInstance,
+        AssetFileInfo assetFileInfo)
+    {
+        Stream baseStream = assetsFileInstance.file.Reader.BaseStream;
+        SegmentStream segStream = new(
+            baseStream,
+            assetFileInfo.GetAbsoluteByteOffset(assetsFileInstance.file),
+            assetFileInfo.ByteSize);
+        AssetsFileReader assetsFileReader = new(segStream);
+        return assetsFileReader;
     }
 
     public AssetsFileInstance GetAssetsFileInstanceFromBundlePath(string bundlePath)

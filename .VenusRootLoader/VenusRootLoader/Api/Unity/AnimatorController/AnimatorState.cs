@@ -1,8 +1,9 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using System.IO.Hashing;
+using System.Text;
 using VenusRootLoader.Api.Unity.AnimationClip;
 using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
-using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
@@ -45,9 +46,9 @@ public sealed class AnimatorState
         HashSet<AssetPPtr> assetDependencies,
         Action<EditableAnimationClip, HashSet<AssetPPtr>> serializeAndAddClipToUnity)
     {
-        uint crc32Name = Crc32Algorithm.HashUtf8(name);
+        uint crc32Name = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(name));
         string statePath = $"Base Layer.{name}";
-        uint crc32Path = Crc32Algorithm.HashUtf8(statePath);
+        uint crc32Path = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(statePath));
         tosEntries[crc32Name] = name;
         tosEntries[crc32Path] = statePath;
         stateData["m_NameID"].AsUInt = crc32Name;

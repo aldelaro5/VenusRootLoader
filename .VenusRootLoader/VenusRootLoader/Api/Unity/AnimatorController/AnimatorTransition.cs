@@ -1,8 +1,9 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
+using System.IO.Hashing;
+using System.Text;
 using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
-using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
@@ -61,12 +62,12 @@ public sealed class AnimatorTransition
         transitionData["m_DestinationState"].AsUInt = destinationStateIdentifiers.Index;
 
         string transitionPath = $"{statePath} -> Base Layer.{destinationStateIdentifiers.Name}";
-        uint crc32TransitionPath = Crc32Algorithm.HashUtf8(transitionPath);
+        uint crc32TransitionPath = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(transitionPath));
         transitionData["m_FullPathID"].AsUInt = crc32TransitionPath;
         tosEntries[crc32TransitionPath] = transitionPath;
 
         string transitionName = $"{sourceStateIdentifiers.Name} -> {destinationStateIdentifiers.Name}";
-        uint crc32TransitionName = Crc32Algorithm.HashUtf8(transitionName);
+        uint crc32TransitionName = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(transitionName));
         transitionData["m_ID"].AsUInt = crc32TransitionName;
         tosEntries[crc32TransitionName] = transitionName;
 

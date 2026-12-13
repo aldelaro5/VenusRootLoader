@@ -1,6 +1,7 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
-using VenusRootLoader.Utility;
+using System.IO.Hashing;
+using System.Text;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
@@ -237,7 +238,7 @@ internal sealed class Crc32Cache
             string path = string.IsNullOrEmpty(parentPath)
                 ? childName
                 : $"{parentPath}/{childName}";
-            uint pathHash = Crc32Algorithm.HashUtf8(path);
+            uint pathHash = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(path));
             GameObjectPaths[pathHash] = path;
             AddGameObjectPathsToCacheRecursive(
                 iterator,

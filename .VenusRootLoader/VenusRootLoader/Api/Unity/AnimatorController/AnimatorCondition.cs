@@ -1,7 +1,8 @@
 using AssetsTools.NET;
 using CommunityToolkit.Diagnostics;
+using System.IO.Hashing;
+using System.Text;
 using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
-using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
@@ -59,7 +60,7 @@ public sealed class AnimatorCondition
                 "This parameter does not exist on the controller of this condition.");
         }
 
-        conditionData["m_EventID"].AsUInt = Crc32Algorithm.HashUtf8(parameterName);
+        conditionData["m_EventID"].AsUInt = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(parameterName));
         conditionData["m_ConditionMode"].AsInt = (int)Mode;
         conditionData["m_EventThreshold"].AsFloat = FloatValueThreshold;
     }

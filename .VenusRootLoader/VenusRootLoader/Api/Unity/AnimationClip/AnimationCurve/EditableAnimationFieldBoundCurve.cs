@@ -1,11 +1,12 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
+using System.IO.Hashing;
+using System.Text;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame.KeyFrameWithValueCollection;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
-using VenusRootLoader.Utility;
 
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
@@ -96,7 +97,7 @@ public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
         HashSet<AssetPPtr> assetsDependencies)
     {
         base.SerializeBindingToUnity(newBinding, monoScriptCache, assetsDependencies);
-        newBinding["attribute"].AsUInt = Crc32Algorithm.HashUtf8(FieldName);
+        newBinding["attribute"].AsUInt = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(FieldName));
         AssetTypeValueField script = newBinding["script"];
         switch (CurveType)
         {

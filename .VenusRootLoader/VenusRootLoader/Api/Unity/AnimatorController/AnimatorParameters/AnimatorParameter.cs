@@ -1,7 +1,8 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
-using VenusRootLoader.Utility;
+using System.IO.Hashing;
+using System.Text;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 
@@ -38,7 +39,7 @@ public closed class AnimatorParameter
         AssetTypeValueField boolDefaultValues,
         IDictionary<uint, string> tosEntries)
     {
-        uint crc32Name = Crc32Algorithm.HashUtf8(name);
+        uint crc32Name = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(name));
         tosEntries[crc32Name] = name;
         parameterData["m_ID"].AsUInt = crc32Name;
         switch (this)

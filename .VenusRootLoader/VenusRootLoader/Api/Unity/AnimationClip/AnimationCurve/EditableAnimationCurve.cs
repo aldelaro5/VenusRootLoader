@@ -1,10 +1,11 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
+using System.IO.Hashing;
+using System.Text;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
-using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
@@ -37,7 +38,7 @@ public closed class EditableAnimationCurve
     {
         newBinding["path"].AsUInt = string.IsNullOrEmpty(GameObjectPath)
             ? 0
-            : Crc32Algorithm.HashUtf8(GameObjectPath);
+            : Crc32.HashToUInt32(Encoding.UTF8.GetBytes(GameObjectPath));
     }
 
     internal static EditableAnimationCurve ReadCurveFromSerialized(

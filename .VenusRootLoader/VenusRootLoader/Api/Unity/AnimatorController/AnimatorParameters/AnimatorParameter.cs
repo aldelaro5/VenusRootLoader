@@ -6,6 +6,11 @@ using System.Text;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 
+/// <summary>
+/// A deserialized Unity AnimatorController's parameter. In the base game, only <see cref="MainManager.AnimIDs.MimicSpider"/>'s
+/// controller uses this Unity feature. This is the base type, cast to the specific type to access its parameter type and
+/// default value.
+/// </summary>
 public closed class AnimatorParameter
 {
     internal static AnimatorParameter ReadFromSerialized(

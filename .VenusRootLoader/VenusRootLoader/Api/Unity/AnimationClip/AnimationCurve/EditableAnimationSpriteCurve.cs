@@ -1,5 +1,6 @@
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using UnityEngine;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame.KeyFrameWithValueCollection;
 using VenusRootLoader.Api.Unity.AssetReference;
@@ -7,11 +8,25 @@ using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
+/// <summary>
+/// An <see cref="EditableAnimationCurve"/> that animates the sprite of a <see cref="SpriteRenderer"/>. This is not to be
+/// confused with a <see cref="EditableAnimationFieldBoundCurve"/> of type <see cref="FieldCurveBindingType.SpriteRenderer"/>
+/// which animates the field of a <see cref="SpriteRenderer"/>, this curve subtype animates the sprite itself.
+/// </summary>
 public sealed class EditableAnimationSpriteCurve : EditableAnimationCurve
 {
     public override IKeyFrameCollection KeyFrames => KeyFramesWithValues;
-    public KeyFrameWithValueCollection KeyFramesWithValues { get; } = [];
-    public EditableAnimationSpriteCurve(string path) : base(path) { }
+
+    /// <summary>
+    /// The key frames of this curve alongside their sprite values and slope values.
+    /// </summary>
+    public KeyFrameWithSpriteValueCollection KeyFramesWithValues { get; } = [];
+
+    /// <summary>
+    /// Creates a new animation curve that animates the sprite of a <see cref="SpriteRenderer"/>.
+    /// </summary>
+    /// <param name="gameObjectPath">The <see cref="GameObject"/> path to animate relative to where the <see cref="Animator"/> is.</param>
+    public EditableAnimationSpriteCurve(string gameObjectPath) : base(gameObjectPath) { }
 
     internal override Lazy<bool> IsConstantCurve => new(() => false);
 

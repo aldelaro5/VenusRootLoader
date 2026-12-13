@@ -7,17 +7,35 @@ using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
+/// <summary>
+/// A deserialized Unity AnimatorController's state.
+/// </summary>
 public sealed class AnimatorState
 {
+    /// <summary>
+    /// The animation clip associated with this state. If this is null, the state has no motion backing it.
+    /// </summary>
     public EditableAnimationClip? Clip { get; set; }
 
+    /// <summary>
+    /// Creates a new animator state for a Unity's AnimatorController
+    /// </summary>
+    /// <param name="editableAnimationClip">The animation clip associated with this state. If null, no motion will be
+    /// associated with this state.</param>
     public AnimatorState(EditableAnimationClip? editableAnimationClip)
     {
         Clip = editableAnimationClip;
     }
 
+    /// <summary>
+    /// The transitions defined in this state which can lead to other states being played on the same controller.
+    /// </summary>
     public List<AnimatorTransition> Transitions { get; } = [];
-    public bool WriteDefaultValuesToNonAnimatedProperties { get; set; } = true;
+
+    /// <summary>
+    /// Whether to write default values to properties not being animated when not specified. The default is true.
+    /// </summary>
+    public bool WriteDefaultValues { get; set; } = true;
 
     internal static AnimatorState ReadFromSerialized(
         AssetTypeValueField stateData,
@@ -30,7 +48,7 @@ public sealed class AnimatorState
             : null;
         AnimatorState state = new(hasClip ? clipsInController[(int)clipId!.Value] : null)
         {
-            WriteDefaultValuesToNonAnimatedProperties = stateData["m_WriteDefaultValues"].AsBool,
+            WriteDefaultValues = stateData["m_WriteDefaultValues"].AsBool,
         };
         return state;
     }
@@ -47,6 +65,7 @@ public sealed class AnimatorState
         Action<EditableAnimationClip, HashSet<AssetPPtr>> serializeAndAddClipToUnity)
     {
         uint crc32Name = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(name));
+        // There's only one layer used: Base Layer.
         string statePath = $"Base Layer.{name}";
         uint crc32Path = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(statePath));
         tosEntries[crc32Name] = name;
@@ -56,7 +75,8 @@ public sealed class AnimatorState
         stateData["m_FullPathID"].AsUInt = crc32Path;
 
         stateData["m_Speed"].AsFloat = 1f;
-        stateData["m_WriteDefaultValues"].AsBool = WriteDefaultValuesToNonAnimatedProperties;
+        stateData["m_WriteDefaultValues"].AsBool = WriteDefaultValues;
+        // This isn't editable in the Unity Editor, but it is always pulling the value of the clip in the base game which is editable.
         stateData["m_Loop"].AsBool = Clip is null || Clip.PlayOnLoop || Clip.FilteredCurves.Value.Count == 0;
 
         AssetTypeValueField blendTreeConstantIndexArray = stateData["m_BlendTreeConstantIndexArray"]["Array"];

@@ -2,11 +2,21 @@ using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using System.IO.Hashing;
 using System.Text;
+using UnityEngine;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
+/// <summary>
+/// A cache that stores the CRC32 of the strings that appears in a serialized AnimationClip so they can be recovered.
+/// This is necessary because while RuntimeAnimatorController contains their own cache, the same isn't true for AnimationClip.
+/// It is believed that Unity computes such a cache at runtime so we have to do the same in order to deserialize the AnimationClips.
+/// All the hardcoded ones for Unity classes are taken from AssetRipper's source generated utilities.
+/// </summary>
 internal sealed class Crc32Cache
 {
+    /// <summary>
+    /// The CRC32 cache of <see cref="GameObject"/> fields that can be animated.
+    /// </summary>
     internal readonly Dictionary<uint, string> GameObjectFieldsByCrc32 = new()
     {
         { 2086281974U, "m_IsActive" },
@@ -19,6 +29,9 @@ internal sealed class Crc32Cache
         { 3991298846U, "m_TagString" }
     };
 
+    /// <summary>
+    /// The CRC32 cache of <see cref="MeshCollider"/> fields that can be animated.
+    /// </summary>
     internal readonly Dictionary<uint, string> MeshColliderFieldsByCrc32 = new()
     {
         { 2754517309U, "m_Convex" },
@@ -35,6 +48,9 @@ internal sealed class Crc32Cache
         { 3085251597U, "m_SmoothSphereCollisions" }
     };
 
+    /// <summary>
+    /// The CRC32 cache of <see cref="SpriteRenderer"/> fields that can be animated.
+    /// </summary>
     internal readonly Dictionary<uint, string> SpriteRendererFieldsByCrc32 = new()
     {
         { 160825866U, "m_AdaptiveModeThreshold" },
@@ -100,6 +116,9 @@ internal sealed class Crc32Cache
         { 1922945733U, "m_WasSpriteAssigned" }
     };
 
+    /// <summary>
+    /// The CRC32 cache of <see cref="SpriteBounce"/> fields that can be animated.
+    /// </summary>
     internal readonly Dictionary<uint, string> SpriteBounceFieldsByCrc32 = new()
     {
         { 3305885265U, "m_Enabled" },
@@ -121,6 +140,9 @@ internal sealed class Crc32Cache
         { 4030337283U, "requiresentity" }
     };
 
+    /// <summary>
+    /// The CRC32 cache of <see cref="MidPos"/> fields that can be animated.
+    /// </summary>
     internal readonly Dictionary<uint, string> MidPosFieldsByCrc32 = new()
     {
         { 3305885265U, "m_Enabled" },
@@ -140,10 +162,20 @@ internal sealed class Crc32Cache
         { 3334432796U, "parenttransform" }
     };
 
+    /// <summary>
+    /// The CRC32 cache of all possible <see cref="GameObject"/> paths. A possible path is implied to be a GameObject
+    /// with an ancestor that has an Animator on it. These paths are populated recursively for every new <see cref="AssetsFileInstance"/>.
+    /// </summary>
     internal readonly Dictionary<uint, string> GameObjectPaths = new() { { 0, string.Empty } };
 
     private HashSet<AssetsFileInstance> ProcessedFile { get; } = [];
 
+    /// <summary>
+    /// Adds all the possible <see cref="GameObject"/> that can be animated in <see cref="GameObjectPaths"/>. for a given
+    /// <see cref="AssetsFileInstance"/>. If the file instance was already processed, this method does nothing.
+    /// </summary>
+    /// <param name="manager">The assets manager.</param>
+    /// <param name="fileInstance">The file instance</param>
     internal void AddAssetsFileToCache(AssetsManager manager, AssetsFileInstance fileInstance)
     {
         if (!ProcessedFile.Add(fileInstance))
@@ -156,6 +188,9 @@ internal sealed class Crc32Cache
         if (animators.Count == 0)
             return;
 
+        // To improve performance, we heavily use an AssetTypeValueIterator which can be reset to a new reader position
+        // between fetch, but in order for this to work, it needs to be created first. So we have to set it up on the first
+        // one and then reuse it from there.
         AssetFileInfo firstAnimator = animators[0];
         AssetTypeTemplateField templateField = manager.GetTemplateBaseField(fileInstance, firstAnimator);
         reader.Position = firstAnimator.GetAbsoluteByteOffset(fileInstance.file);
@@ -164,6 +199,7 @@ internal sealed class Crc32Cache
 
         foreach (AssetFileInfo animatorFile in animators)
         {
+            // GameObject PPtr.
             AssetPPtr pPtr = AssetPPtr.FromField(iterator.ReadValueField());
             if (pPtr.IsNull())
                 continue;
@@ -195,6 +231,7 @@ internal sealed class Crc32Cache
         AssetFileInfo parentGameObject,
         string parentPath)
     {
+        // PPtr of the Transform
         MoveIteratorToAsset(iterator, manager, reader, fileInstance, parentGameObject);
         iterator.ReadNext();
         iterator.ReadNext();
@@ -220,6 +257,7 @@ internal sealed class Crc32Cache
                 continue;
 
             AssetFileInfo childTransformFile = fileInstance.file.GetAssetInfo(pPtrChildTransform.PathId);
+            // PPtr of the child GameObject from its Transform
             MoveIteratorToAsset(iterator, manager, reader, fileInstance, childTransformFile);
             iterator.ReadNext();
             AssetPPtr pPtrChildGameObject = AssetPPtr.FromField(iterator.ReadValueField());

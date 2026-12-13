@@ -3,6 +3,11 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 
+/// <summary>
+/// A key frame collection that includes their values. It behaves like a specialized <see cref="SortedList"/> where the key
+/// is a frame number assuming 60 frames per second.
+/// </summary>
+/// <typeparam name="T">The type of key frame this collection stores.</typeparam>
 public closed class KeyFrameWithValueCollection<T> : IDictionary<int, T>, IKeyFrameCollection
     where T : KeyFrame
 {
@@ -12,6 +17,10 @@ public closed class KeyFrameWithValueCollection<T> : IDictionary<int, T>, IKeyFr
     ICollection<T> IDictionary<int, T>.Values => KeyFramesWithValues.Values;
 
     public IList<int> FrameNumbers => KeyFramesWithValues.Keys;
+
+    /// <summary>
+    /// The ordered list of key frames in this collection.
+    /// </summary>
     public IList<T> Values => KeyFramesWithValues.Values;
 
     public T this[int key]

@@ -3,6 +3,7 @@ using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
 using System.IO.Hashing;
 using System.Text;
+using UnityEngine;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame.KeyFrameWithValueCollection;
 using VenusRootLoader.Api.Unity.AssetReference;
@@ -12,22 +13,67 @@ using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
+/// <summary>
+/// A type of field bound curve that describes what component the curve animates.
+/// </summary>
 public enum FieldCurveBindingType
 {
+    /// <summary>
+    /// Indicates that this curve animates a <see cref="GameObject"/> field.
+    /// </summary>
     GameObject,
+
+    /// <summary>
+    /// Indicates that this curve animates a <see cref="MeshCollider"/> field.
+    /// </summary>
     MeshCollider,
+
+    /// <summary>
+    /// Indicates that this curve animates a <see cref="MidPos"/> field.
+    /// </summary>
     MidPos,
+
+    /// <summary>
+    /// Indicates that this curve animates a <see cref="SpriteBounce"/> field.
+    /// </summary>
     SpriteBounce,
+
+    /// <summary>
+    /// Indicates that this curve animates a <see cref="SpriteRenderer"/> field. Not to be confused with a
+    /// <see cref="EditableAnimationSpriteCurve"/> which animates the sprite itself, this value indicates that a field of
+    /// a SpriteRenderer is being animated.
+    /// </summary>
     SpriteRenderer
 }
 
+/// <summary>
+/// An <see cref="EditableAnimationCurve"/> that animates the field of a Unity <see cref="Component"/>.
+/// </summary>
 public sealed class EditableAnimationFieldBoundCurve : EditableAnimationCurve
 {
+    /// <summary>
+    /// The name of the field to animate.
+    /// </summary>
     public string FieldName { get; set; }
+
+    /// <summary>
+    /// The type of field bound curve that describes what component this curve animates.
+    /// </summary>
     public FieldCurveBindingType CurveType { get; set; }
+
     public override IKeyFrameCollection KeyFrames => KeyFramesWithValues;
+
+    /// <summary>
+    /// The key frames of this curve alongside their field values and slope values.
+    /// </summary>
     public KeyFrameWithFloatValueCollection KeyFramesWithValues { get; } = [];
 
+    /// <summary>
+    /// Creates a new animation curve that animates the field of a Unity <see cref="Component"/>.
+    /// </summary>
+    /// <param name="gameObjectPath">The <see cref="GameObject"/> path to animate relative to where the <see cref="Animator"/> is.</param>
+    /// <param name="fieldName">The name of the field to animate.</param>
+    /// <param name="curveType">The type of field bound curve that describes what component will get animated by this curve.</param>
     public EditableAnimationFieldBoundCurve(
         string gameObjectPath,
         string fieldName,

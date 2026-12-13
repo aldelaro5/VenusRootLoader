@@ -10,19 +10,50 @@ using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
+/// <summary>
+/// A type of transform curve that describes what part of the <see cref="Transform"/> the curve animates.
+/// </summary>
 public enum TransformCurveType
 {
+    /// <summary>
+    /// Indicates this curve animates the position of the <see cref="Transform"/>.
+    /// </summary>
     Position = 1,
+
+    /// <summary>
+    /// Indicates this curve animates the scale of the <see cref="Transform"/>.
+    /// </summary>
     Scale = 3,
+
+    /// <summary>
+    /// Indicates this curve animates the rotation (Euler) of the <see cref="Transform"/>. Animating the rotation by
+    /// Quaternion is not supported.
+    /// </summary>
     Rotation = 4
 }
 
+/// <summary>
+/// An <see cref="EditableAnimationCurve"/> that animates part of a <see cref="Transform"/> to move, scale or rotate it.
+/// </summary>
 public sealed class EditableAnimationTransformCurve : EditableAnimationCurve
 {
+    /// <summary>
+    /// The type of transform curve that describes what part of the <see cref="Transform"/> is animated by this curve.
+    /// </summary>
     public TransformCurveType CurveType { get; set; }
+
     public override IKeyFrameCollection KeyFrames => KeyFramesWithValues;
+
+    /// <summary>
+    /// The key frames of this curve alongside their <see cref="Vector3"/> values and slope values.
+    /// </summary>
     public KeyFrameWithVector3ValueCollection KeyFramesWithValues { get; } = [];
 
+    /// <summary>
+    /// Creates a new animation curve that animates part of a <see cref="Transform"/>.
+    /// </summary>
+    /// <param name="gameObjectPath">The <see cref="GameObject"/> path to animate relative to where the <see cref="Animator"/> is.</param>
+    /// <param name="curveType">The type of transform curve that describes what part of the transform will get animated by this curve.</param>
     public EditableAnimationTransformCurve(string gameObjectPath, TransformCurveType curveType)
         : base(gameObjectPath)
     {

@@ -7,15 +7,42 @@ using VenusRootLoader.Api.Unity.AnimatorController.AnimatorParameters;
 
 namespace VenusRootLoader.Api.Unity.AnimatorController;
 
+/// <summary>
+/// A deserialized Unity animator transition used in <see cref="AnimatorState"/>.
+/// </summary>
 public sealed class AnimatorTransition
 {
+    /// <summary>
+    /// The state to transition to. This must be defined in the same controller as this transition.
+    /// </summary>
     public AnimatorState DestinationState { get; set; }
 
+    /// <summary>
+    /// Creates a new animator transition for use in an <see cref="AnimatorState"/>.
+    /// </summary>
+    /// <param name="destinationState">The state to transition to. This must be defined in the same controller as this transition.</param>
     public AnimatorTransition(AnimatorState destinationState) => DestinationState = destinationState;
 
+    /// <summary>
+    /// The conditions that all must be met in order for the transition to occur.
+    /// </summary>
     public List<AnimatorCondition> Conditions { get; } = [];
+
+    /// <summary>
+    /// The duration of the transition in seconds. If this is 0, the transition happens instantly.
+    /// </summary>
     public float TransitionDuration { get; set; }
+
+    /// <summary>
+    /// The moment in normalized time (between 0.0 and 1.0) to start playing the <see cref="DestinationState"/> when the
+    /// transition starts. This is most commonly 0 which makes the transition play from the start.
+    /// </summary>
     public float TransitionOffset { get; set; }
+
+    /// <summary>
+    /// The moment in normalized time (between 0.0 and 1.0) to start the transition. This is most commonly 0 which makes
+    /// the transition starts immediately.
+    /// </summary>
     public float ExitTime { get; set; }
 
     internal static AnimatorTransition ReadFromSerialized(
@@ -61,6 +88,7 @@ public sealed class AnimatorTransition
         (uint Index, string Name) sourceStateIdentifiers = statesToIdentifiers[state];
         transitionData["m_DestinationState"].AsUInt = destinationStateIdentifiers.Index;
 
+        // There's only one layer used: Base Layer.
         string transitionPath = $"{statePath} -> Base Layer.{destinationStateIdentifiers.Name}";
         uint crc32TransitionPath = Crc32.HashToUInt32(Encoding.UTF8.GetBytes(transitionPath));
         transitionData["m_FullPathID"].AsUInt = crc32TransitionPath;

@@ -12,14 +12,17 @@ using VenusRootLoader.Api.Unity.AssetReference;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
+// This partial part handles anything related to assets deserialization logic.
 internal sealed partial class SerializedAssetsManager
 {
+    // A representation of a streamed curve key frame for deserialization.
     internal sealed class SerializedStreamedFrame
     {
         internal required float Time { get; set; }
         internal List<SerializedCurveKey> Curves { get; } = [];
     }
 
+    // A representation of a curve data inside a streamed key frame (with coefficients and matching slopes values).
     internal sealed class SerializedCurveKey
     {
         internal required uint BindingIndex { get; init; }
@@ -47,6 +50,8 @@ internal sealed partial class SerializedAssetsManager
         long pathId = ReserveNewPathIdForBundle(fileInstance, controllerPathId);
         AnimIdController animIdController = new() { PathIdInBundle = pathId };
 
+        // The TOS is a cache of all CRC32 in the controller with their matching string. We need to parse it because it
+        // allows easy recovery of all strings in the controller without having our own cache.
         Dictionary<uint, string> tosEntries = new();
         AssetTypeValueField tos = controllerBaseField["m_TOS"]["Array"];
         foreach (AssetTypeValueField stringEntry in tos)
@@ -79,7 +84,7 @@ internal sealed partial class SerializedAssetsManager
 
             EditableAnimationClip newEditableClip = ReadClipFromSerialized(
                 fileInstance,
-                clipPPtr);
+                clipPPtr.PathId);
             clipsInController.Add(newEditableClip);
         }
 
@@ -113,6 +118,8 @@ internal sealed partial class SerializedAssetsManager
         return animIdController;
     }
 
+    // The reservation scheme preserves any ressources.assets's path id so they can easily be compared, but anything custom
+    // will end up starting at the max path id + 1 and increment each time.
     private long ReserveNewPathIdForBundle(AssetsFileInstance fileInstance, long originalPathId)
     {
         bool isFromResources = fileInstance.name == ResourcesAssetsFileName;
@@ -128,18 +135,18 @@ internal sealed partial class SerializedAssetsManager
         return pathId;
     }
 
-    public EditableAnimationClip ReadClipFromSerialized(AssetsFileInstance fileInstance, AssetPPtr clipPPtr)
+    public EditableAnimationClip ReadClipFromSerialized(AssetsFileInstance fileInstance, long clipPathId)
     {
-        AssetFileInfo assetFile = fileInstance.file.GetAssetInfo(clipPPtr.PathId);
+        AssetFileInfo assetFile = fileInstance.file.GetAssetInfo(clipPathId);
         if (assetFile.TypeId != (int)AssetClassID.AnimationClip)
         {
             ThrowHelper.ThrowArgumentException(
                 $"This asset in the bundle at {fileInstance.parentBundle.path} is not an animation clip.");
         }
 
-        AssetFileInfo clipAsset = fileInstance.file.GetAssetInfo(clipPPtr.PathId);
+        AssetFileInfo clipAsset = fileInstance.file.GetAssetInfo(clipPathId);
         AssetTypeValueField clip = AssetsManager.GetBaseField(fileInstance, clipAsset);
-        long pathId = ReserveNewPathIdForBundle(fileInstance, clipPPtr.PathId);
+        long pathId = ReserveNewPathIdForBundle(fileInstance, clipPathId);
         EditableAnimationClip editableClip = new(clip["m_Name"].AsString) { PathIdInBundle = pathId };
 
         AssetTypeValueField muscleClip = clip["m_MuscleClip"];
@@ -165,12 +172,16 @@ internal sealed partial class SerializedAssetsManager
         foreach (EditableAnimationCurve curve in editableClip.Curves)
         {
             curvesWithDimension.Add(curve);
+            // A Transform curve is 3 dimensions so the same curve actually takes 3 binding indexes. Note that due to this
+            // assumption, it means Quaternion curves aren't supported, but they are less convenient to use.
             if (curve is not EditableAnimationTransformCurve)
                 continue;
             curvesWithDimension.Add(curve);
             curvesWithDimension.Add(curve);
         }
 
+        // PPtr curves are done using integers that are then converted to float. Each integer maps to a specific PPtr in
+        // the clip. This mapping is shared, but duplicate PPtr still gets their own entry in the mapping.
         List<AssetPPtr> pPtrMapping = [];
         foreach (AssetTypeValueField pPtr in clipBindingData["pptrCurveMapping"]["Array"])
             pPtrMapping.Add(AssetPPtr.FromField(pPtr));
@@ -299,6 +310,7 @@ internal sealed partial class SerializedAssetsManager
                                 values[k] = curve.Value;
                             }
 
+                            // Transform curves have 3 dimensions so they appear thrice in a row.
                             j += 2;
 
                             KeyFrameVector3 keyFrame = new(
@@ -345,12 +357,14 @@ internal sealed partial class SerializedAssetsManager
         string resourcesPath = ResourcesPathByPathId[spritePPtr.PathId];
         List<long> pathIdsOfPath = ResourcesPathIdByResourcesPath[resourcesPath];
         int indexOfPath = pathIdsOfPath.IndexOf(spritePPtr.PathId);
+        // If there's an index, that means 0 is the main asset so index 0 is actually 1 in our mapping.
         SpriteAssetReferenceFromResources spriteReference = indexOfPath > 0
             ? new(resourcesPath, indexOfPath - 1)
             : new(resourcesPath);
         return spriteReference;
     }
 
+    // Obtains the next keyframe with a matching curve.
     private static bool TryGetNextFrame(
         List<SerializedStreamedFrame> streamedFrames,
         int currentFrame,
@@ -376,6 +390,19 @@ internal sealed partial class SerializedAssetsManager
         return false;
     }
 
+    /*
+     * The formula for calculating slope values from cubic bezier coefficients are the following (inspired by AssetRipper):
+     *
+     * let dX = Delta of time between the next keyframe and the current one
+     * let iTn = The in tangent (slope) of the next keyframe
+     * let oT = The ou tangent (slope) of the current keyframe
+     * let CoeffX = The x coefficient of the current keyframe
+     * let CoeffY = The y coefficient of the current keyframe
+     * let CoeffZ = The z coefficient of the current keyframe
+     *
+     * oT = CoeffZ
+     * iTn = 3CoeffX * dX^2 + 2CoeffY * dX + CoeffZ
+     */
     private static void CalculateSlopes(
         float time,
         float nextTime,
@@ -394,12 +421,16 @@ internal sealed partial class SerializedAssetsManager
         }
         else
         {
+            // This is a special case where we know the value changes discontinuously to the next. +Inifnity forces Unity
+            // to do this which is likely the intent if all slope values are 0.
             // ReSharper disable once CompareOfFloatsByEqualityOperator
             if (currentKey.Value != nextKey.Value)
                 currentKey.OutSlope = float.PositiveInfinity;
         }
     }
 
+    // This processes the constant curves which are curves that Unity optimized to be a simple value since it was determined
+    // that the value of the curve never changes. This means they are encoded differently and needs to be processed separately.
     private static void ProcessConstants(
         AssetTypeValueField muscleClip,
         AssetTypeValueField streamedClip,
@@ -448,6 +479,7 @@ internal sealed partial class SerializedAssetsManager
                         }
                     case EditableAnimationSpriteCurve:
                         {
+                            // PPtr curves seemingly can't be constants even when building a curve containing a single keyframe.
                             ThrowHelper.ThrowNotSupportedException();
                             break;
                         }
@@ -456,11 +488,13 @@ internal sealed partial class SerializedAssetsManager
                 frameTime += lastFrameTime;
             }
 
+            // Transform curves have 3 dimensions so they appear thrice in a row.
             if (bindingWithDimension is EditableAnimationTransformCurve)
                 i += 2;
         }
     }
 
+    // Adapted from AssetRipper and found to mostly match the base game.
     private static float GetLastConstantFrameTime(
         float stopTime,
         List<SerializedStreamedFrame> frames,
@@ -476,7 +510,7 @@ internal sealed partial class SerializedAssetsManager
         if (stopTimeIndex - lastStreamedFrameIndex != 1)
             return lastFrameTime;
 
-        // check if last StreamedFrame has a PPtrCurve, because it adds 1 extra frame to MuscleClip.StopTime
+        // Check if last StreamedFrame has a PPtrCurve, because it adds 1 extra frame to MuscleClip.StopTime
         foreach (SerializedCurveKey curveKey in lastStreamedFrame.Curves)
         {
             EditableAnimationCurve curve = curvesWithDimension[(int)curveKey.BindingIndex];

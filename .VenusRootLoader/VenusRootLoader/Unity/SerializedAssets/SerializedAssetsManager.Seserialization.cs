@@ -11,8 +11,10 @@ using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
+// This partial part handles anything related to assets serialization logic.
 internal sealed partial class SerializedAssetsManager
 {
+    // A raw representation of a deserialized curve data inside a keyframe.
     internal sealed class StreamedCurveKey
     {
         public required uint BindingIndex { get; init; }
@@ -25,12 +27,15 @@ internal sealed partial class SerializedAssetsManager
     {
         foreach (AnimIdLeaf animIdLeaf in _animIdLeavesRegistry)
         {
+            // Not all AnimIds have a controller. Most commonly, if an AnimId is Object, it doesn't need one, but there
+            // are also animIds that are Object with a controller or vice versa.
             if (animIdLeaf.DefaultAnimatorController is null)
                 continue;
 
             string controllerBundlePath =
                 $"{ResourcesPaths.RootAnimatorControllersPathPrefix}{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
             HashSet<AssetPPtr> assetDependencies = [];
+            // Clone so we don't change our prototype.
             AssetTypeValueField newController = ControllerPrototype.Clone();
             SerializeControllerToUnity(
                 animIdLeaf.NamedId,
@@ -55,13 +60,19 @@ internal sealed partial class SerializedAssetsManager
         AssetTypeValueField newController,
         HashSet<AssetPPtr> assetDependencies)
     {
+        // The name matters here because it is what the game will see.
         newController["m_Name"].AsString = namedId;
-        newController["m_ControllerSize"].AsUInt =
-            (uint)(592 + animIdController.Animstates.Sum(x =>
-                           (x.Value.Clip is not null ? 296 : 144) +
-                           x.Value.Transitions.Sum(y => 80 + y.Conditions.Count * 32))
-                       + animIdController.Parameters.Values.Sum(x => x is AnimatorParameterBool ? 17 : 20));
+        newController["m_ControllerSize"].AsUInt = (uint)
+            (BaseControllerSize + animIdController.Animstates.Sum(x =>
+                                    (x.Value.Clip is not null ? AnimstateWithClipSize : AnimstateWithoutClipSize) +
+                                    x.Value.Transitions.Sum(y => AnimationTransitionBaseSize +
+                                                                 y.Conditions.Count * AnimationTransitionConditionSize))
+                                + animIdController.Parameters.Values.Sum(x => x is AnimatorParameterBool
+                                    ? AnimationParameterBoolSize
+                                    : AnimationParameterNonBoolSize));
 
+        // The TOS needs to be built as we go, and it contains a CRC32 cache of all strings that appears in the controller.
+        // These are always presents in every controller of the game.
         SortedDictionary<uint, string> tosEntries = new()
         {
             [0] = "",
@@ -92,6 +103,8 @@ internal sealed partial class SerializedAssetsManager
 
         AssetTypeValueField states =
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
+        // We need to compute this because Unity wants to have references of them serialized as indexes in the controller,
+        // but we also map their name here for convenience.
         Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers = animIdController.Animstates
             .Select((x, i) => new
             {
@@ -101,6 +114,8 @@ internal sealed partial class SerializedAssetsManager
             .ToDictionary(x => x.x.Value, x => ((uint)x.i, x.x.Key));
         Dictionary<AnimatorParameter, string> parametersToNames = animIdController.Parameters
             .ToDictionary(x => x.Value, x => x.Key);
+
+        // Since Unity references the clips by their array index in the controller, we need to preserve their order.
         List<EditableAnimationClip> orderedClips = [];
         foreach (KeyValuePair<string, AnimatorState> state in animIdController.Animstates)
         {
@@ -122,6 +137,7 @@ internal sealed partial class SerializedAssetsManager
         foreach (EditableAnimationClip animationClip in orderedClips)
         {
             AssetTypeValueField newClip = ValueBuilder.DefaultValueFieldFromArrayTemplate(animationClips);
+            // We always place the clips with controllers so the PPtr fileId is always 0 to refer to the current file.
             newClip["m_FileID"].AsInt = 0;
             newClip["m_PathID"].AsLong = animationClip.PathIdInBundle;
             animationClips.Children.Add(newClip);
@@ -173,6 +189,7 @@ internal sealed partial class SerializedAssetsManager
         AssetsFileInstance fileInstance =
             GetAssetsFileInstanceFromBundlePath(namedReference.AssetBundlePath);
         List<long> pathIds = GetPathIdsFromNamedAssetInCab(fileInstance, namedReference.AssetPathInBundle);
+        // If this is a sprite in an array, it means 0 is the Texture2D and 1 is index 0.
         int assetArrayIndex = namedReference.ArrayIndex is not null
             ? namedReference.ArrayIndex.Value + 1
             : 0;
@@ -183,6 +200,7 @@ internal sealed partial class SerializedAssetsManager
                 $"this array has {pathIds.Count - 1} assets while the array index is {namedReference.ArrayIndex!.Value}.");
         }
 
+        // We need to reference the bundle if it had a sprite in it so we don't have to reserialize it in our bundle.
         if (!ExternalsFileIds.TryGetValue(fileInstance, out int fileId))
             fileId = AddExternalFileToBundle(fileInstance, true);
 
@@ -195,6 +213,7 @@ internal sealed partial class SerializedAssetsManager
 
     private AssetPPtr ConvertSpriteReferenceFromCabUnnamedToPPtr(SpriteAssetReferenceFromBundleUnnamed unnamedReference)
     {
+        // We need to reference the bundle if it had a sprite in it so we don't have to reserialize it in our bundle.
         if (!ExternalsFileIds.TryGetValue(unnamedReference.FileInstance, out int fileId))
             fileId = AddExternalFileToBundle(unnamedReference.FileInstance, true);
         return new()
@@ -206,6 +225,7 @@ internal sealed partial class SerializedAssetsManager
 
     private AssetPPtr ConvertSpriteReferenceFromResourcesToPPtr(SpriteAssetReferenceFromResources resourcesReference)
     {
+        // A sprite in an array means that path 0 is the Texture2D and 1 is the sprite index 0.
         int resourcesArrayIndex = resourcesReference.ArrayIndex is not null
             ? resourcesReference.ArrayIndex.Value + 1
             : 0;
@@ -236,7 +256,9 @@ internal sealed partial class SerializedAssetsManager
         EditableAnimationClip editableClip,
         HashSet<AssetPPtr> assetsDependencies)
     {
+        // The name isn't important here, the state name is what matters, but the clip name can be anything.
         newClip["m_Name"].AsString = editableClip.Name;
+        // This rule always matched the base game assets.
         newClip["m_HasGenericRootTransform"].AsBool = editableClip.Curves
             .Any(x => x.GameObjectPath == ""
                       && x is EditableAnimationTransformCurve transformCurve
@@ -249,6 +271,8 @@ internal sealed partial class SerializedAssetsManager
             events.Children.Add(newEvent);
         }
 
+        // Curve bindings have to be laid out in a specific order where all the streamed ones appears first followed by
+        // the constant ones. This binding indexation scheme also includes dimensions.
         List<EditableAnimationCurve> constantCurves = editableClip.FilteredCurves.Value
             .Where(x => x.IsConstantCurve.Value)
             .ToList();
@@ -264,6 +288,8 @@ internal sealed partial class SerializedAssetsManager
         foreach (EditableAnimationCurve animationCurve in nonConstantCurves)
         {
             nonConstantCurvesWithDimensions.Add(animationCurve);
+            // A Transform curve is 3 dimensions so the same curve actually takes 3 binding indexes. Note that due to this
+            // assumption, it means Quaternion curves aren't supported, but they are less convenient to use.
             if (animationCurve is EditableAnimationTransformCurve)
             {
                 nonConstantCurvesWithDimensions.Add(animationCurve);
@@ -280,6 +306,9 @@ internal sealed partial class SerializedAssetsManager
             curveBindings.Children.Add(newBinding);
         }
 
+        // We need to collect the PPtrs used so we can build the mapping later. The PPtr mappings maps integer values
+        // to PPtrs and all curves share this mapping with duplicate PPtr appearing as their own entry. In the keyframes,
+        // the float converted value will be used.
         List<AssetPPtr> pPtrs = [];
         SortedList<float, List<StreamedCurveKey>> streamedFrames = [];
         for (int i = 0; i < nonConstantCurvesWithDimensions.Count; i++)
@@ -300,6 +329,7 @@ internal sealed partial class SerializedAssetsManager
         bool hasAnyCurveData = orderedCurves.Count > 0;
         bool onlyConstants = hasAnyCurveData && orderedCurves.All(x => x.IsConstantCurve.Value);
         List<uint> rawStream = BuildClipStreamData(streamedFrames, nonConstantCurvesWithDimensions);
+        // Every clip with curve data has a dummy +Infinity frame.
         if (hasAnyCurveData)
         {
             rawStream.Add(BitConverter.ToUInt32(BitConverter.GetBytes(float.PositiveInfinity), 0));
@@ -342,11 +372,22 @@ internal sealed partial class SerializedAssetsManager
 
         newClip["m_MuscleClipSize"].AsUInt = streamData.Children.Count == 0
             ? 0
-            : (uint)(2528 + rawStream.Count * 4
-                          + 4 * constants.Children.Count
-                          + 8 * valueDeltas.Children.Count);
+            : (uint)(MuscleClipBaseSize + rawStream.Count * sizeof(uint)
+                                        + sizeof(float) * constants.Children.Count
+                                        + sizeof(float) * 2 * valueDeltas.Children.Count);
     }
 
+    /*
+     * The format for each keyframe:
+     * - Time in seconds, float
+     * - Curve count in this keyframe, uint
+     * Followed by for each curve in the keyframe:
+     * - Binding index (takes into account dimensions), uint
+     * - Coefficient X, float
+     * - Coefficient Y, float
+     * - Coefficient Z, float
+     * - Value, float
+     */
     private static List<uint> BuildClipStreamData(
         SortedList<float, List<StreamedCurveKey>> streamedFrames,
         List<EditableAnimationCurve> nonConstantCurvesWithDimensions)
@@ -354,6 +395,7 @@ internal sealed partial class SerializedAssetsManager
         List<uint> rawStream = [];
         if (streamedFrames.TryGetValue(0, out List<StreamedCurveKey>? firstFrameCurveKeys))
         {
+            // All clips with values in the first frame have a float.MinValue keyframe.
             rawStream.Add(BitConverter.ToUInt32(BitConverter.GetBytes(float.MinValue), 0));
             rawStream.Add((uint)firstFrameCurveKeys.Count);
             foreach (StreamedCurveKey key in firstFrameCurveKeys)
@@ -365,8 +407,10 @@ internal sealed partial class SerializedAssetsManager
                 rawStream.Add(BitConverter.ToUInt32(BitConverter.GetBytes(key.Value), 0));
             }
 
+            // We already put their values so we don't want to reprocess them.
             firstFrameCurveKeys.RemoveAll(x =>
                 nonConstantCurvesWithDimensions[(int)x.BindingIndex] is EditableAnimationSpriteCurve);
+            // This is a sorted list so the first one is the first frame.
             if (firstFrameCurveKeys.Count == 0)
                 streamedFrames.Remove(0);
         }
@@ -386,6 +430,7 @@ internal sealed partial class SerializedAssetsManager
                 StreamedCurveKey? nextFrameCurve = null;
                 bool isCurvePPtr =
                     nonConstantCurvesWithDimensions[(int)curveKey.BindingIndex] is EditableAnimationSpriteCurve;
+
                 // ReSharper disable once CompareOfFloatsByEqualityOperator
                 if (curveKey.OutSlope != float.PositiveInfinity && !isCurvePPtr)
                 {
@@ -405,6 +450,32 @@ internal sealed partial class SerializedAssetsManager
 
                 if (nextFrameTime is not null && nextFrameCurve is not null)
                 {
+                    /*
+                     * The formula for calculating the coefficients from the slope values are the following
+                     * (provided by facs01 who implemented the reverse in AssetRipper)
+                     *
+                     * let dX = Delta of time between the next keyframe and the current one
+                     * let dY = Delta of value between the next keyframe and the current one
+                     * let iTn = The int tangent (slope) of the next keyframe
+                     * let oT = The out tangent (slope) of the current keyframe
+                     * let CoeffX = The x coefficient of the current keyframe
+                     * let CoeffY = The y coefficient of the current keyframe
+                     * let CoeffZ = The z coefficient of the current keyframe
+                     *
+                     * CoeffX = -2dY + dX(oT + iTn)
+                     *         --------------------
+                     *                 dX^3
+                     *
+                     * CoeffY = 3dY - dX(2oT + iTn)
+                     *         --------------------
+                     *                 dX^2
+                     *
+                     * CoeffZ = oT
+                     *
+                     * NOTE: There is some rounding errors meaning the values serialized won't be the exact same than the
+                     * originals, but they will be very close, enough to not matter much.
+                     */
+                    // Checked with Ghidra, this is how Unity prevents a division by 0.
                     float dx = Math.Max(0.0001f, nextFrameTime.Value - frameTime);
                     float dy = nextFrameCurve.Value - curveKey.Value;
                     float nextInSlope = nextFrameCurve.InSlope;
@@ -421,6 +492,8 @@ internal sealed partial class SerializedAssetsManager
                     rawKeyFrame.Add(0);
                 }
 
+                // An out slope of +Infinity overrides the curve to be discontinuous of the next value so it has zero
+                // coefficients.
                 // ReSharper disable once CompareOfFloatsByEqualityOperator
                 float coefficientZ = curveKey.OutSlope == double.PositiveInfinity
                     ? 0
@@ -465,12 +538,17 @@ internal sealed partial class SerializedAssetsManager
             minFrameTime = nonConstantCurves.Min(x => x.KeyFrames.FrameNumbers[0]) / 60f;
 
             stopTime = maxFrameTime;
+            // A PPtr curve causes an extra frame to appear.
             bool lastFrameHasPPtrCurve = nonConstantCurves
                 .OfType<EditableAnimationSpriteCurve>()
                 .Any(x => x.KeyFramesWithValues.ContainsKey(maxFrameNumber));
             if (lastFrameHasPPtrCurve)
                 stopTime += 1f / 60f;
+            // This is close, but not quite the same that Unity does (checked via Ghidra), Unity adds 0.99999994f instead.
+            // however, it appears Mono rounds differently and this number ended up more accurate. It can still be off by
+            // one, but because this is the dense frame count, it potentially doesn't matter as much.
             float frameCountFloat = stopTime * 60f + 0.999999994f;
+            // The count is never 1, and it can only be 0 if there's no curves.
             frameCount = Math.Max(2, (int)frameCountFloat + 1);
         }
 

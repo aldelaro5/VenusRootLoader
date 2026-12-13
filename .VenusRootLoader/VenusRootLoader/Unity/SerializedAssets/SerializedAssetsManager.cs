@@ -11,8 +11,20 @@ namespace VenusRootLoader.Unity.SerializedAssets;
 
 using AssetPPtrWithDependencies = (AssetPPtr mainAsset, HashSet<AssetPPtr> dependencies);
 
+// This partial part handles anything that's not strictly related to assets serialization or deserialization logic.
 internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 {
+    // These were calculated from looking at the ones in the base game, and they were found to always match the real numbers.
+    private const uint BaseControllerSize = 592;
+    private const uint AnimstateWithClipSize = 296;
+    private const uint AnimstateWithoutClipSize = 144;
+    private const uint AnimationTransitionBaseSize = 80;
+    private const uint AnimationTransitionConditionSize = 32;
+    private const uint AnimationParameterBoolSize = 17;
+    private const uint AnimationParameterNonBoolSize = 20;
+
+    private const uint MuscleClipBaseSize = 2528;
+
     private const string ResourcesAssetsFileName = "resources.assets";
     private const string GeneratedAssetBundleFileName = "VenusRootLoader";
     private const string GeneratedAssetsFileName = "VenusRootLoader.assets";
@@ -27,8 +39,14 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 
     private AssetsFileInstance VenusRootLoaderAssetsFileInstance { get; }
     private AssetBundleFile VenusRootLoaderAssetBundleFile { get; }
+
+    // Used to easily create AnimatorControllers from scratch.
     private AssetTypeValueField ControllerPrototype { get; }
+
+    // Used to easily create AnimationClips from scratch.
     private AssetTypeValueField ClipPrototype { get; }
+
+    // Used as part of the creation of AnimationClips since only one of its field can change.
     private AssetTypeValueField BlendTreeConstantPrototype { get; }
 
     public AssetsManager AssetsManager { get; } = new()
@@ -42,18 +60,22 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     public Crc32Cache Crc32Cache { get; }
 
     public AssetsFileInstance ResourcesAssetsFileInstance { get; }
-    public AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
+    private AssetsFileInstance GlobalManagersAssetsFileInstance { get; }
 
     public Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
 
-    public Dictionary<AssetsFileInstance, Dictionary<string, List<long>>> CustomAssetBundlesContainers { get; } = [];
+    // Similar mapping to ResourcesAssetsFileInstance, but for CAB's m_Container.
+    private Dictionary<AssetsFileInstance, Dictionary<string, List<long>>> CustomAssetBundlesContainers { get; } = [];
 
     private Dictionary<long, string> ResourcesPathByPathId { get; } = [];
 
+    // Holds for a given asset in the generated bundle, its main asset PPtr and dependencies PPtr so it can be used to finalize
+    // the bundle on Dispose.
     private Dictionary<string, AssetPPtrWithDependencies> BundleContainer { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
 
+    // 0 can't be used and 1 is reserved for the AssetBundle asset so it starts at 2.
     private long _nextPathId = 2;
 
     public SerializedAssetsManager(
@@ -90,6 +112,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         AssetsManager.LoadClassDatabaseFromPackage(globalManagersFileInstance.file.Metadata.UnityVersion);
         AssetsManager.MonoTempGenerator = new MonoCecilTempGenerator(gameManagedDirectoryPath);
 
+        // A lot of these fields takes dummy values for now, but will get filled later on write by AssetsTools.NET.
         AssetsFile newAssetsFile = new()
         {
             Header = new()
@@ -147,6 +170,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         long pathIdBeeController = -1;
         long pathIdBeeIdleClip = -1;
 
+        // This whole scheme pull the m_Container.Array field without pulling the rest of the ResourcesManager which
+        // significantly increases performance.
         AssetTypeTemplateField templateField = AssetsManager.GetTemplateBaseField(
             globalManagersFileInstance,
             resourceManager);
@@ -168,6 +193,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 
             ResourcesPathByPathId[pPtr.PathId] = path;
 
+            // We use these as templates for our prototypes. They are core enough to the game that they should always be there.
             if (path == "animationcontrollers/bee/bee")
                 pathIdBeeController = pPtr.PathId;
             else if (path == "animationcontrollers/bee/idle")
@@ -177,13 +203,16 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         AssetTypeValueField beeController = AssetsManager.GetBaseField(
             ResourcesAssetsFileInstance,
             pathIdBeeController);
+        // Needs to be cloned so we don't modify the real one.
         AssetTypeValueField beeControllerClone = beeController.Clone();
+        // Needs to be cloned so we don't modify the real one.
         BlendTreeConstantPrototype = MakeBlendTreeConstantPrototype(beeControllerClone).Clone();
         ControllerPrototype = MakeControllerPrototype(beeControllerClone);
 
         AssetTypeValueField beeIdleClipBaseField = AssetsManager.GetBaseField(
             ResourcesAssetsFileInstance,
             pathIdBeeIdleClip);
+        // Needs to be cloned so we don't modify the real one.
         ClipPrototype = MakeClipPrototype(beeIdleClipBaseField.Clone());
 
         Crc32Cache.AddAssetsFileToCache(AssetsManager, ResourcesAssetsFileInstance);
@@ -222,6 +251,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 fileInstance,
                 out Dictionary<string, List<long>> containerMapping))
         {
+            // This is an assumption done by Unity.
             AssetFileInfo assetBundleFile = fileInstance.file.GetAssetInfo(1);
             if (assetBundleFile.TypeId != (int)AssetClassID.AssetBundle)
             {
@@ -265,6 +295,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     {
         int fileId = ExternalsFileIds.Count + 1;
         ExternalsFileIds.Add(fileInstance, fileId);
+        // This is how Unity expects external paths to work.
         string externalName = isCab
             ? $"archive:/{fileInstance.parentBundle.file.BlockAndDirInfo.DirectoryInfos[0].Name}/{fileInstance.name}"
             : fileInstance.name;
@@ -291,7 +322,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
     {
         controllerBaseField["m_Name"].AsString = "";
         controllerBaseField["m_TOS"]["Array"].Children.Clear();
-        controllerBaseField["m_ControllerSize"].AsUInt = 592;
+        controllerBaseField["m_ControllerSize"].AsUInt = BaseControllerSize;
         AssetTypeValueField controller = controllerBaseField["m_Controller"];
         controller["m_Values"]["data"]["m_ValueArray"]["Array"].Children.Clear();
         AssetTypeValueField defaultValuesData = controller["m_DefaultValues"]["data"];
@@ -346,6 +377,7 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
         WriteFinalBundle(_fileSystem.Path.Combine(_budLoaderContext.LoaderPath, GeneratedAssetBundleFileName));
         _logger.LogInformation("Done");
 
+        // This remove is needed because UnloadAll would throw instead since there's no reader associated as we never read from it.
         AssetsManager.Files.Remove(VenusRootLoaderAssetsFileInstance);
         AssetsManager.UnloadAll(true);
     }

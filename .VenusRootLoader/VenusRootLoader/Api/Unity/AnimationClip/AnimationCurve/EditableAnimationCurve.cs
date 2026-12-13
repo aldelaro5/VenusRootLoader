@@ -3,15 +3,30 @@ using AssetsTools.NET.Extra;
 using CommunityToolkit.Diagnostics;
 using System.IO.Hashing;
 using System.Text;
+using UnityEngine;
 using VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve.KeyFrame;
 using VenusRootLoader.Api.Unity.AssetReference;
 using VenusRootLoader.Unity.SerializedAssets;
 
 namespace VenusRootLoader.Api.Unity.AnimationClip.AnimationCurve;
 
+/// <summary>
+/// A deserialized Unity AnimationClip's curve used with <see cref="EditableAnimationClip"/>. This is the base class that
+/// only provides a limited set of functionality. For access to the key frames values and slope values, cast the instance
+/// to the specific curve subtype.
+/// </summary>
 public closed class EditableAnimationCurve
 {
+    /// <summary>
+    /// The path to the <see cref="GameObject"/> to animate using this curve relative to where the <see cref="Animator"/>
+    /// is in the scene hierarchy. Every GameObject in the path are separated by <c>/</c>.
+    /// </summary>
     public string GameObjectPath { get; set; }
+
+    /// <summary>
+    /// The key frames in this curve. This only provides a limited interface to deal specifically with the key frames times.
+    /// If this is empty, the curve won't be used in its associated <see cref="EditableAnimationClip"/>.
+    /// </summary>
     public abstract IKeyFrameCollection KeyFrames { get; }
 
     internal abstract Lazy<bool> IsConstantCurve { get; }
@@ -29,7 +44,7 @@ public closed class EditableAnimationCurve
         List<AssetPPtr> pPtrMapping,
         Func<SpriteAssetReference?, AssetPPtr> convertSpriteReferenceToPPtr);
 
-    protected EditableAnimationCurve(string path) => GameObjectPath = path;
+    protected EditableAnimationCurve(string gameObjectPath) => GameObjectPath = gameObjectPath;
 
     internal virtual void SerializeBindingToUnity(
         AssetTypeValueField newBinding,

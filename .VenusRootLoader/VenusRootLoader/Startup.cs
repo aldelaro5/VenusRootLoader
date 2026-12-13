@@ -144,8 +144,10 @@ internal static class Startup
         services.AddSingleton<IAudioClipPatcher, MusicAudioClipPatcher>(provider =>
             new([ResourcesPaths.AudioMusicDirectory], provider.GetRequiredService<ILeavesRegistry<MusicLeaf>>()));
 
-        services.AddSingleton<IAudioClipPatcher, SoundAudioClipPatcher>(provider =>
-            new([ResourcesPaths.AudioSoundsDirectory], provider.GetRequiredService<ILeavesRegistry<SoundLeaf>>()));
+        services.AddSingleton<IAudioClipPatcher, SoundAudioClipPatcher>(provider => new(
+            [ResourcesPaths.AudioSoundsDirectory],
+            provider.GetRequiredService<ILeavesRegistry<SoundLeaf>>(),
+            provider.GetRequiredService<ILogger<SoundAudioClipPatcher>>()));
         services.AddSingleton<IAudioClipArrayPatcher, SoundAudioClipArrayPatcher>(provider =>
             new([ResourcesPaths.AudioSoundsDirectory], provider.GetRequiredService<ILeavesRegistry<SoundLeaf>>()));
 

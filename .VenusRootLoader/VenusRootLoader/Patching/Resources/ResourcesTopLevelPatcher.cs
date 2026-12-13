@@ -6,6 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace VenusRootLoader.Patching.Resources;
 
+// TODO: Change all resources patcher to use TryGet instead of assuming their presence in case buds resources loaded wrong.
 /// <summary>
 /// A patcher that processes all <see cref="IResourcesTypePatcher{T}"/> and <see cref="IResourcesArrayTypePatcher{T}"/>.
 /// Notably, it's where <c>Resources.Load</c> and <c>Resources.LoadAll</c> are patched.

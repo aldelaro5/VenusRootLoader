@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
+using UnityEngine;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
+using VenusRootLoader.Unity.AssetLoading;
 using VenusRootLoader.Unity.SerializedAssets;
 using VenusRootLoader.Utility;
 
@@ -41,16 +43,19 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 animIdLeaf);
 
             string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
-            if (!_serializedAssetsManager.ResourcesPathIdByResourcesPath.TryGetValue(
+            if (_serializedAssetsManager.ResourcesPathIdByResourcesPath.TryGetValue(
                     controllerResourcesPath,
                     out List<long> controllerPathId))
             {
-                continue;
+                animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadAnimIdControllerFromSerialized(
+                    _serializedAssetsManager.ResourcesAssetsFileInstance,
+                    controllerPathId[0]);
             }
 
-            animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadAnimIdControllerFromSerialized(
-                _serializedAssetsManager.ResourcesAssetsFileInstance,
-                controllerPathId[0]);
+            string modelPrefabResourcesPath =
+                $"{ResourcesPaths.RootPrefabsPathPrefix}{ResourcesPaths.PrefabsObjectsDirectory}/{animIdLeaf.NamedId}";
+            if (_serializedAssetsManager.ObjectPrefabsResourcesPaths.Contains(modelPrefabResourcesPath))
+                animIdLeaf.ModelPrefabLoader = new AssetLoaderFromResources<GameObject>(modelPrefabResourcesPath);
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

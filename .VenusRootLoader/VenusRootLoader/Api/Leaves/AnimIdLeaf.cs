@@ -1,4 +1,5 @@
 using UnityEngine;
+using VenusRootLoader.Api.Unity;
 using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.SourceGenerators;
 
@@ -16,6 +17,7 @@ public sealed class AnimIdLeaf : Leaf
         internal bool IsSprite { get; set; }
     }
 
+    public IAssetLoader<GameObject>? ModelPrefabLoader { get; set; }
     public AnimIdController? DefaultAnimatorController { get; set; }
 
     public float ShadowSize { get; set; } = 1.0f;

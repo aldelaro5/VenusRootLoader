@@ -154,6 +154,10 @@ internal static class Startup
         services.AddSingleton<IAudioClipArrayPatcher, SoundAudioClipArrayPatcher>(provider =>
             new([ResourcesPaths.AudioSoundsDirectory], provider.GetRequiredService<ILeavesRegistry<SoundLeaf>>()));
 
+        services.AddSingleton<IPrefabPatcher, ObjectPrefabLeafPatcher>(provider => new(
+            [ResourcesPaths.PrefabsObjectsDirectory],
+            provider.GetRequiredService<ILeavesRegistry<AnimIdLeaf>>()));
+
         services.AddSingleton<ITextAssetDumper, TextAssetDumper>();
 
         services.AddTextAssetPatcherBoundToRegistry<AnimIdLeaf, AnimIdTextAssetParser>(

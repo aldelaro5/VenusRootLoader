@@ -9,15 +9,15 @@ namespace VenusRootLoader.Patching.Resources.PrefabPatchers;
 /// </summary>
 internal sealed class RootPrefabPatcher : IResourcesTypePatcher<Object>
 {
-    private readonly Dictionary<string, IPrefabPatcher> _textAssetPatchers =
+    private readonly Dictionary<string, IPrefabPatcher> _prefabPatchers =
         new(StringComparer.OrdinalIgnoreCase);
 
-    public RootPrefabPatcher(IEnumerable<IPrefabPatcher> textAssetPatchers)
+    public RootPrefabPatcher(IEnumerable<IPrefabPatcher> prefabPatchers)
     {
-        foreach (IPrefabPatcher textAssetPatcher in textAssetPatchers)
+        foreach (IPrefabPatcher textAssetPatcher in prefabPatchers)
         {
             foreach (string subPath in textAssetPatcher.SubPaths)
-                _textAssetPatchers.Add(subPath, textAssetPatcher);
+                _prefabPatchers.Add(subPath, textAssetPatcher);
         }
     }
 
@@ -27,7 +27,7 @@ internal sealed class RootPrefabPatcher : IResourcesTypePatcher<Object>
             return original;
 
         string prefabSubpath = path[ResourcesPaths.RootPrefabsPathPrefix.Length..];
-        if (_textAssetPatchers.TryGetValue(prefabSubpath, out IPrefabPatcher specificPrefabPatcher))
+        if (_prefabPatchers.TryGetValue(prefabSubpath, out IPrefabPatcher specificPrefabPatcher))
             return specificPrefabPatcher.PatchPrefab(prefabSubpath, original);
 
         int lastIndexSlash = prefabSubpath.LastIndexOf('/');
@@ -35,7 +35,7 @@ internal sealed class RootPrefabPatcher : IResourcesTypePatcher<Object>
             return original;
 
         string subpath = prefabSubpath[..lastIndexSlash];
-        if (_textAssetPatchers.TryGetValue(subpath, out IPrefabPatcher prefabPatcher))
+        if (_prefabPatchers.TryGetValue(subpath, out IPrefabPatcher prefabPatcher))
             return prefabPatcher.PatchPrefab(prefabSubpath, original);
 
         return original;

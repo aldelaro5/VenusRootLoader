@@ -6,6 +6,7 @@ using System.IO.Abstractions;
 using VenusRootLoader.Api;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
+using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.Unity.SerializedAssets;
 
@@ -64,6 +65,8 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
 
     public Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; } =
         new(StringComparer.InvariantCultureIgnoreCase);
+
+    public HashSet<string> ObjectPrefabsResourcesPaths { get; } = new(StringComparer.InvariantCultureIgnoreCase);
 
     // Similar mapping to ResourcesAssetsFileInstance, but for CAB's m_Container.
     private Dictionary<AssetsFileInstance, Dictionary<string, List<long>>> CustomAssetBundlesContainers { get; } = [];
@@ -192,6 +195,13 @@ internal sealed partial class SerializedAssetsManager : ISerializedAssetsManager
                 ResourcesPathIdByResourcesPath[path] = [pPtr.PathId];
 
             ResourcesPathByPathId[pPtr.PathId] = path;
+
+            if (path.StartsWith(
+                    $"{ResourcesPaths.RootPrefabsPathPrefix}{ResourcesPaths.PrefabsObjectsDirectory}",
+                    StringComparison.InvariantCultureIgnoreCase))
+            {
+                ObjectPrefabsResourcesPaths.Add(path);
+            }
 
             // We use these as templates for our prototypes. They are core enough to the game that they should always be there.
             if (path == "animationcontrollers/bee/bee")

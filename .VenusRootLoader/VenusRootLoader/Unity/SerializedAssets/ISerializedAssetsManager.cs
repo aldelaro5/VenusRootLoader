@@ -35,6 +35,11 @@ internal interface ISerializedAssetsManager : IDisposable
     Dictionary<string, List<long>> ResourcesPathIdByResourcesPath { get; }
 
     /// <summary>
+    /// The resources path segments of all resources residing under <c>Prefabs/Objects</c>.
+    /// </summary>
+    HashSet<string> ObjectPrefabsResourcesPaths { get; }
+
+    /// <summary>
     /// Obtains the assets first file instance from an asset bundle file path. If the file instance was already loaded, it will be returned.
     /// </summary>
     /// <param name="bundlePath">The asset bundle path to load the file instance from.</param>

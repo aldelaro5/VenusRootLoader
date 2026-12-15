@@ -105,6 +105,7 @@ internal sealed partial class SerializedAssetsManager
             controller["m_StateMachineArray"]["Array"][0]["data"]["m_StateConstantArray"]["Array"];
         // We need to compute this because Unity wants to have references of them serialized as indexes in the controller,
         // but we also map their name here for convenience.
+        // TODO: Fix a problem when setting a state to another in the collection since it results in duplicate values.
         Dictionary<AnimatorState, (uint Index, string Name)> statesToIdentifiers = animIdController.Animstates
             .Select((x, i) => new
             {

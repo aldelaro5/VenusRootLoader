@@ -42,6 +42,19 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 _animIdsData[i],
                 animIdLeaf);
 
+            // The base game has logic in EntityControl.CheckSpecialID that forces shadows off for all object animIds. This
+            // causes problems for RollingRock and is the only reason it's not an Object when it should have been. To
+            // make things more consistent, we will simulate this logic at the leaves, but patch it out in a patcher so
+            // buds can decide if they want shadows or not for any object animIds.
+            if (animIdLeaf.Object)
+                animIdLeaf.HasShadow = animIdLeaf.NamedId == nameof(MainManager.AnimIDs.RollingRock);
+            // These 2 should have been Objects.
+            if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.RollingRock) or nameof(MainManager.AnimIDs.Submarine))
+            {
+                animIdLeaf.Object = true;
+                animIdLeaf.IsModelEntity = false;
+            }
+
             string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
             if (_serializedAssetsManager.ResourcesPathIdByResourcesPath.TryGetValue(
                     controllerResourcesPath,

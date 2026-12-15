@@ -24,12 +24,12 @@ internal sealed class ObjectPrefabLeafPatcher : IPrefabPatcher
             .Replace(ResourcesPaths.PrefabsObjectsDirectory, string.Empty)
             .Replace("/", string.Empty);
         if (!_animIdsRegistry.TryGetByEffectiveId(objectName, out AnimIdLeaf? animIdLeaf)
-            || animIdLeaf.ModelPrefabLoader is null)
+            || animIdLeaf.RenderingScheme.ModelPrefab is null)
         {
             return original;
         }
 
-        GameObject modelPrefab = animIdLeaf.ModelPrefabLoader.LoadAsset();
+        GameObject modelPrefab = animIdLeaf.RenderingScheme.ModelPrefab.LoadAsset();
         return modelPrefab;
     }
 }

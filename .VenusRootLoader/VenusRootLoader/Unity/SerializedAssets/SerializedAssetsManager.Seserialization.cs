@@ -27,9 +27,7 @@ internal sealed partial class SerializedAssetsManager
     {
         foreach (AnimIdLeaf animIdLeaf in _animIdLeavesRegistry)
         {
-            // Not all AnimIds have a controller. Most commonly, if an AnimId is Object, it doesn't need one, but there
-            // are also animIds that are Object with a controller or vice versa.
-            if (animIdLeaf.DefaultAnimatorController is null)
+            if (animIdLeaf.RenderingScheme.Controller is null)
                 continue;
 
             string controllerBundlePath =
@@ -39,13 +37,13 @@ internal sealed partial class SerializedAssetsManager
             AssetTypeValueField newController = ControllerPrototype.Clone();
             SerializeControllerToUnity(
                 animIdLeaf.NamedId,
-                animIdLeaf.DefaultAnimatorController,
+                animIdLeaf.RenderingScheme.Controller,
                 newController,
                 assetDependencies);
 
             AssetFileInfo newFileInfo = AssetFileInfo.Create(
                 VenusRootLoaderAssetsFileInstance.file,
-                animIdLeaf.DefaultAnimatorController.PathIdInBundle,
+                animIdLeaf.RenderingScheme.Controller.PathIdInBundle,
                 (int)AssetClassID.AnimatorController,
                 AssetsManager.ClassDatabase)!;
             newFileInfo.SetNewData(newController);

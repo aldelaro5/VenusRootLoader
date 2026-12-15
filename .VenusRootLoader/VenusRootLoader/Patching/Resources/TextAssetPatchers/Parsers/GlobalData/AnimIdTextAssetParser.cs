@@ -29,7 +29,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.Bleep.Resolve().GameId);
         sb.Append(',');
-        sb.Append(leaf.IsModelEntity);
+        sb.Append(leaf.IsModel);
         sb.Append(',');
         AppendVector3ToStringBuilder(sb, leaf.ModelScale);
         sb.Append(',');
@@ -101,7 +101,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.StartingScale = ParseVector3(fields[1], fields[2], fields[3]);
         leaf.BleepPitch = float.Parse(fields[4], CultureInfo.InvariantCulture);
         leaf.Bleep = new(_bleepsRegistry.GetByGameId(int.Parse(fields[5], CultureInfo.InvariantCulture)));
-        leaf.IsModelEntity = bool.Parse(fields[6]);
+        leaf.OriginalIsModel = bool.Parse(fields[6]);
         leaf.ModelScale = ParseVector3(fields[7], fields[8], fields[9]);
         leaf.ModelOffset = ParseVector3(fields[10], fields[11], fields[12]);
         leaf.FreezeSize = ParseVector3(fields[13], fields[14], fields[15]);
@@ -146,7 +146,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.HasIceAnimation = bool.Parse(fields[35]);
         leaf.HasFlyingAnimationOverride = bool.Parse(fields[36]);
         leaf.ForcesShadow = bool.Parse(fields[37]);
-        leaf.Object = bool.Parse(fields[38]);
+        leaf.OriginalObject = bool.Parse(fields[38]);
     }
 
     private static void AppendVector3ToStringBuilder(StringBuilder sb, Vector3 vector)

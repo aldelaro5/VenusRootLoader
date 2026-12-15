@@ -1,6 +1,10 @@
+using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using VenusRootLoader.Api.Leaves;
+using VenusRootLoader.Api.Leaves.AnimIdRendering;
+using VenusRootLoader.Api.Unity;
+using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Unity.AssetLoading;
@@ -42,6 +46,9 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 _animIdsData[i],
                 animIdLeaf);
 
+            AnimIdController? controller = null;
+            IAssetLoader<GameObject>? modelPrefabLoader = null;
+
             string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
             // This base game animId happens to have its controller in resources, but it shouldn't be seen as having one
             // because it's an object so its controller must come from its own prefab and never resources loaded.
@@ -50,7 +57,7 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                     controllerResourcesPath,
                     out List<long> controllerPathId))
             {
-                animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadAnimIdControllerFromSerialized(
+                controller = _serializedAssetsManager.ReadAnimIdControllerFromSerialized(
                     _serializedAssetsManager.ResourcesAssetsFileInstance,
                     controllerPathId[0]);
             }
@@ -62,28 +69,58 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             if (animIdLeaf.NamedId != nameof(MainManager.AnimIDs.DeadLanderA)
                 && _serializedAssetsManager.ObjectPrefabsResourcesPaths.Contains(modelPrefabResourcesPath))
             {
-                animIdLeaf.ModelPrefabLoader = new AssetLoaderFromResources<GameObject>(modelPrefabResourcesPath);
+                modelPrefabLoader = new AssetLoaderFromResources<GameObject>(modelPrefabResourcesPath);
             }
 
             // The base game has logic in EntityControl.CheckSpecialID that forces shadows off for all object animIds. This
             // causes problems for RollingRock and is the only reason it's not an Object when it should have been. To
             // make things more consistent, we will simulate this logic at the leaves, but patch it out in a patcher so
             // buds can decide if they want shadows or not for any object animIds.
-            if (animIdLeaf.Object)
+            if (animIdLeaf.OriginalObject)
                 animIdLeaf.HasShadow = animIdLeaf.NamedId == nameof(MainManager.AnimIDs.RollingRock);
 
-            // These should have been Objects, if the change has bad effects, the patcher will fix those.
+            // These should have been Objects so we change them to be object. if the change would have had bad effects,
+            // the patcher will fix those.
             if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.RollingRock)
                 or nameof(MainManager.AnimIDs.Submarine)
                 or nameof(MainManager.AnimIDs.CoilyVine)
-                or nameof(MainManager.AnimIDs.CrystalBerry))
+                or nameof(MainManager.AnimIDs.CrystalBerry)
+                or nameof(MainManager.AnimIDs.WindUp))
             {
-                animIdLeaf.Object = true;
-                animIdLeaf.IsModelEntity = false;
+                animIdLeaf.OriginalObject = true;
+                animIdLeaf.OriginalIsModel = false;
             }
 
-            if (animIdLeaf.Object)
-                animIdLeaf.DefaultAnimatorController = null;
+            if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.KeyR)
+                or nameof(MainManager.AnimIDs.KeyL)
+                or nameof(MainManager.AnimIDs.Tablet))
+            {
+                // TODO: Add support for a fixed sprite rendering scheme.
+                animIdLeaf.RenderingScheme = new AnimIdAnimatedSpriteRendering(null!);
+                continue;
+            }
+
+            switch (animIdLeaf)
+            {
+                case { OriginalObject: false, OriginalIsModel: false }:
+                    animIdLeaf.RenderingScheme = new AnimIdAnimatedSpriteRendering(controller!);
+                    break;
+                case { OriginalObject: false, OriginalIsModel: true }:
+                    if (modelPrefabLoader is null || controller is null)
+                    {
+                        ThrowHelper.ThrowNotSupportedException(
+                            "An ismodel animId had its controller or model null which is not expected.");
+                    }
+
+                    animIdLeaf.RenderingScheme = new AnimIdAnimatedPrefabRendering(controller, modelPrefabLoader);
+                    break;
+                case { OriginalObject: true, OriginalIsModel: false }:
+                    animIdLeaf.RenderingScheme = new AnimIdObjectPrefabRendering(modelPrefabLoader);
+                    break;
+                case { OriginalObject: true, OriginalIsModel: true }:
+                    ThrowHelper.ThrowNotSupportedException("An animId was both ismodel and object which is invalid.");
+                    break;
+            }
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

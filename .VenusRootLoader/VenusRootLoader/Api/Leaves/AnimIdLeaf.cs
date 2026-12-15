@@ -1,6 +1,5 @@
 using UnityEngine;
-using VenusRootLoader.Api.Unity;
-using VenusRootLoader.Api.Unity.AnimatorController;
+using VenusRootLoader.Api.Leaves.AnimIdRendering;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
@@ -17,14 +16,17 @@ public sealed class AnimIdLeaf : Leaf
         internal bool IsSprite { get; set; }
     }
 
-    public IAssetLoader<GameObject>? ModelPrefabLoader { get; set; }
-    public AnimIdController? DefaultAnimatorController { get; set; }
+    internal bool OriginalIsModel { get; set; }
+    internal bool IsModel => RenderingScheme is AnimIdAnimatedPrefabRendering;
+    internal bool OriginalObject { get; set; }
+    internal bool Object => RenderingScheme is AnimIdObjectPrefabRendering;
+
+    public AnimIdRenderingScheme RenderingScheme { get; set; } = null!;
 
     public float ShadowSize { get; set; } = 1.0f;
     public Vector3 StartingScale { get; set; } = Vector3.one;
     public float BleepPitch { get; set; } = 1.0f;
     public Branch<DialogueBleepLeaf> Bleep { get; set; } = null!;
-    public bool IsModelEntity { get; set; }
     public Vector3 ModelScale { get; set; }
     public Vector3 ModelOffset { get; set; }
     public Vector3 FreezeSize { get; set; }
@@ -46,12 +48,11 @@ public sealed class AnimIdLeaf : Leaf
     public bool HasIceAnimation { get; set; }
     public bool HasFlyingAnimationOverride { get; set; }
     public bool ForcesShadow { get; set; }
-    public bool Object { get; set; }
 
-    // TODO: Enforce specifying the controller
     [LeafInitializeFromNew]
-    internal void InitializeFromNew(Branch<DialogueBleepLeaf> bleep)
+    internal void InitializeFromNew(AnimIdRenderingScheme renderingScheme, Branch<DialogueBleepLeaf> bleep)
     {
+        RenderingScheme = renderingScheme;
         Bleep = bleep;
     }
 }

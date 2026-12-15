@@ -97,7 +97,7 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
 
     private static void CallSetAnimatorForModelAnimId(EntityControl entity)
     {
-        if (_instance._animIdsRegistry.GetByGameId(entity.animid).IsModelEntity)
+        if (_instance._animIdsRegistry.GetByGameId(entity.animid).IsModel)
             entity.SetAnimator();
     }
 }

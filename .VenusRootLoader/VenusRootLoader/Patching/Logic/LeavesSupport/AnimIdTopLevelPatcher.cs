@@ -1,6 +1,7 @@
 using Mono.Cecil.Cil;
 using MonoDetour.Cil;
 using MonoMod.Cil;
+using System.Reflection;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Extensions;
 using VenusRootLoader.Patching.Resources.AnimatorControllerPatchers;
@@ -17,6 +18,8 @@ namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 /// <list type="bullet">
 /// <item>Stop forcing <see cref="MainManager.AnimIDs.CoilyVine"/> to be object since we already made it object in the
 /// collector.</item>
+/// <item>Require the entity to not be an item entity for the object logic to happen which fixes <see cref="MainManager.AnimIDs.CrystalBerry"/>
+/// and allows it to be object.</item>
 /// <item>Removes the logic that sets <see cref="EntityControl.hasshadow"/>
 /// to false when the animId is an object since we honor this default behavior for base game leaves. This gives leaves
 /// more control on the presence of the shadows.</item>
@@ -47,6 +50,7 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
     {
         ILCursor cursor = new(info.Context);
         AnimIdLeaf coilyVineAnimId = _instance._animIdsRegistry.GetByEffectiveId(nameof(MainManager.AnimIDs.CoilyVine));
+        FieldInfo entityControlItem = typeof(EntityControl).GetField(nameof(EntityControl.item));
 
         // Stop forcing CoilyVine to be object.
 
@@ -61,6 +65,16 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         cursor.Set(OpCodes.Nop);
         cursor.GotoPrev(x => x.MatchLdcI4(1));
         cursor.Set(OpCodes.Nop);
+
+        // Require the entity to not be item to get the object logic.
+        cursor.GotoNext(x => x.MatchLdfld<MainManager.Entity_Data>(nameof(MainManager.Entity_Data.Object)));
+        cursor.GotoPrev(x => x.MatchLdfld<EntityControl>(nameof(EntityControl.nomodel)));
+        ILLabel labelSkipObjectLogic = null!;
+        cursor.GotoNext(x => x.MatchBranch(out labelSkipObjectLogic!));
+        cursor.Index++;
+        cursor.EmitLdarg0();
+        cursor.EmitLdfld(entityControlItem);
+        cursor.EmitBrtrue(labelSkipObjectLogic);
 
         // Stop to set hasshadow to false.
         cursor.GotoNext(x => x.MatchLdfld<MainManager.Entity_Data>(nameof(MainManager.Entity_Data.Object)));

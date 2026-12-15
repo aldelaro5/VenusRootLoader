@@ -72,10 +72,11 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             if (animIdLeaf.Object)
                 animIdLeaf.HasShadow = animIdLeaf.NamedId == nameof(MainManager.AnimIDs.RollingRock);
 
-            // These should have been Objects.
+            // These should have been Objects, if the change has bad effects, the patcher will fix those.
             if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.RollingRock)
                 or nameof(MainManager.AnimIDs.Submarine)
-                or nameof(MainManager.AnimIDs.CoilyVine))
+                or nameof(MainManager.AnimIDs.CoilyVine)
+                or nameof(MainManager.AnimIDs.CrystalBerry))
             {
                 animIdLeaf.Object = true;
                 animIdLeaf.IsModelEntity = false;

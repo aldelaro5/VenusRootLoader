@@ -57,8 +57,13 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
 
             string modelPrefabResourcesPath =
                 $"{ResourcesPaths.RootPrefabsPathPrefix}{ResourcesPaths.PrefabsObjectsDirectory}/{animIdLeaf.NamedId}";
-            if (_serializedAssetsManager.ObjectPrefabsResourcesPaths.Contains(modelPrefabResourcesPath))
+            // This base game animId has an unused model prefab and it's actually a regular animated sprite animId so we
+            // need to have the leaf not see it.
+            if (animIdLeaf.NamedId != nameof(MainManager.AnimIDs.DeadLanderA)
+                && _serializedAssetsManager.ObjectPrefabsResourcesPaths.Contains(modelPrefabResourcesPath))
+            {
                 animIdLeaf.ModelPrefabLoader = new AssetLoaderFromResources<GameObject>(modelPrefabResourcesPath);
+            }
 
             // The base game has logic in EntityControl.CheckSpecialID that forces shadows off for all object animIds. This
             // causes problems for RollingRock and is the only reason it's not an Object when it should have been. To

@@ -71,8 +71,11 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             // buds can decide if they want shadows or not for any object animIds.
             if (animIdLeaf.Object)
                 animIdLeaf.HasShadow = animIdLeaf.NamedId == nameof(MainManager.AnimIDs.RollingRock);
-            // These 2 should have been Objects.
-            if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.RollingRock) or nameof(MainManager.AnimIDs.Submarine))
+
+            // These should have been Objects.
+            if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.RollingRock)
+                or nameof(MainManager.AnimIDs.Submarine)
+                or nameof(MainManager.AnimIDs.CoilyVine))
             {
                 animIdLeaf.Object = true;
                 animIdLeaf.IsModelEntity = false;

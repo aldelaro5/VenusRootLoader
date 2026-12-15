@@ -13,10 +13,16 @@ namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 /// <p>
 /// It patches the following:
 /// <list type="bullet">
-/// <item><see cref="EntityControl.CheckSpecialID"/>: Removes the logic that sets <see cref="EntityControl.hasshadow"/>
+/// <item><see cref="EntityControl.CheckSpecialID"/>: Does multiple changes:
+/// <list type="bullet">
+/// <item>Stop forcing <see cref="MainManager.AnimIDs.CoilyVine"/> to be object since we already made it object in the
+/// collector.</item>
+/// <item>Removes the logic that sets <see cref="EntityControl.hasshadow"/>
 /// to false when the animId is an object since we honor this default behavior for base game leaves. This gives leaves
-/// more control on the presence of the shadows. Also, calls <see cref="EntityControl.SetAnimator"/> If the animId is a
+/// more control on the presence of the shadows.</item>
+/// <item>Calls <see cref="EntityControl.SetAnimator"/> If the animId is a
 /// model which will force the game to load any model animId controller from resources.</item>
+/// </list></item>
 /// </list>
 /// </p>
 /// </summary>
@@ -40,8 +46,23 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
     private static void PatchCheckSpecialId(ILManipulationInfo info)
     {
         ILCursor cursor = new(info.Context);
+        AnimIdLeaf coilyVineAnimId = _instance._animIdsRegistry.GetByEffectiveId(nameof(MainManager.AnimIDs.CoilyVine));
 
-        // First, stop to set hasshadow to false.
+        // Stop forcing CoilyVine to be object.
+
+        // This is the artifacts animId switch.
+        cursor.GotoNext(x => x.MatchSwitch(out _));
+        cursor.Index++;
+        // This is the switch before model / object logic applies.
+        cursor.GotoNext(x => x.MatchSwitch(out _));
+
+        cursor.GotoNext(x => x.MatchLdcI4(coilyVineAnimId.GameId + 1));
+        cursor.GotoNext(x => x.MatchStloc(out _));
+        cursor.Set(OpCodes.Nop);
+        cursor.GotoPrev(x => x.MatchLdcI4(1));
+        cursor.Set(OpCodes.Nop);
+
+        // Stop to set hasshadow to false.
         cursor.GotoNext(x => x.MatchLdfld<MainManager.Entity_Data>(nameof(MainManager.Entity_Data.Object)));
         cursor.GotoNext(x => x.MatchStfld<EntityControl>(nameof(EntityControl.hasshadow)));
 
@@ -53,7 +74,7 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
 
         cursor.Set(OpCodes.Nop);
 
-        // Second, call SetAnimator for model animIds.
+        // Call SetAnimator for model animIds.
         cursor.GotoNext(x => x.MatchCall<EntityControl>(nameof(EntityControl.AddModel)));
         cursor.Index++;
         cursor.EmitLdarg0();

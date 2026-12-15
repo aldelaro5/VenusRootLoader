@@ -1,11 +1,10 @@
 using Mono.Cecil.Cil;
 using MonoDetour.Cil;
 using MonoMod.Cil;
-using System.Reflection;
-using UnityEngine;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Extensions;
 using VenusRootLoader.Patching.Resources.AnimatorControllerPatchers;
+using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 
@@ -14,39 +13,35 @@ namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 /// <p>
 /// It patches the following:
 /// <list type="bullet">
-/// <item><see cref="EntityControl.AddModel"/>: Calls <see cref="EntityControl.SetAnimator"/> If the model prefab has a rooted
-/// <see cref="Animator"/> which will force the game to load any model animId from resources. This heuristic works because
-/// a model prefab with a rooted animator mostly implies a controller being available and the few cases where this isn't
-/// true aren't model animId.</item>
 /// <item><see cref="EntityControl.CheckSpecialID"/>: Removes the logic that sets <see cref="EntityControl.hasshadow"/>
 /// to false when the animId is an object since we honor this default behavior for base game leaves. This gives leaves
-/// more control on the presence of the shadows.</item>
+/// more control on the presence of the shadows. Also, calls <see cref="EntityControl.SetAnimator"/> If the animId is a
+/// model which will force the game to load any model animId controller from resources.</item>
 /// </list>
 /// </p>
 /// </summary>
 internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
 {
-    public void Patch()
+    private static AnimIdTopLevelPatcher _instance = null!;
+
+    private readonly ILeavesRegistry<AnimIdLeaf> _animIdsRegistry;
+
+    public AnimIdTopLevelPatcher(ILeavesRegistry<AnimIdLeaf> animIdsRegistry)
     {
-        Md.EntityControl.AddModel.ILHook(PatchAddModel);
-        Md.EntityControl.CheckSpecialID.ILHook(PatchCheckSpecialId);
+        _animIdsRegistry = animIdsRegistry;
+        _instance = this;
     }
 
-    private static void PatchAddModel(ILManipulationInfo info)
+    public void Patch()
     {
-        ILCursor cursor = new(info.Context);
-        MethodInfo entityControlSetAnimator = typeof(EntityControl).GetMethod(nameof(EntityControl.SetAnimator))!;
-
-        cursor.GotoNext(x => x.MatchStfld<EntityControl>(nameof(EntityControl.anim)));
-        cursor.Index++;
-        cursor.EmitLdarg0();
-        cursor.EmitCall(entityControlSetAnimator);
+        Md.EntityControl.CheckSpecialID.ILHook(PatchCheckSpecialId);
     }
 
     private static void PatchCheckSpecialId(ILManipulationInfo info)
     {
         ILCursor cursor = new(info.Context);
 
+        // First, stop to set hasshadow to false.
         cursor.GotoNext(x => x.MatchLdfld<MainManager.Entity_Data>(nameof(MainManager.Entity_Data.Object)));
         cursor.GotoNext(x => x.MatchStfld<EntityControl>(nameof(EntityControl.hasshadow)));
 
@@ -57,5 +52,17 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         }
 
         cursor.Set(OpCodes.Nop);
+
+        // Second, call SetAnimator for model animIds.
+        cursor.GotoNext(x => x.MatchCall<EntityControl>(nameof(EntityControl.AddModel)));
+        cursor.Index++;
+        cursor.EmitLdarg0();
+        cursor.EmitDelegate(CallSetAnimatorForModelAnimId);
+    }
+
+    private static void CallSetAnimatorForModelAnimId(EntityControl entity)
+    {
+        if (_instance._animIdsRegistry.GetByGameId(entity.animid).IsModelEntity)
+            entity.SetAnimator();
     }
 }

@@ -42,6 +42,24 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 _animIdsData[i],
                 animIdLeaf);
 
+            string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
+            // This base game animId happens to have its controller in resources, but it shouldn't be seen as having one
+            // because it's an object so its controller must come from its own prefab and never resources loaded.
+            if (animIdLeaf.NamedId != nameof(MainManager.AnimIDs.FlyTrapPlatform)
+                && _serializedAssetsManager.ResourcesPathIdByResourcesPath.TryGetValue(
+                    controllerResourcesPath,
+                    out List<long> controllerPathId))
+            {
+                animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadAnimIdControllerFromSerialized(
+                    _serializedAssetsManager.ResourcesAssetsFileInstance,
+                    controllerPathId[0]);
+            }
+
+            string modelPrefabResourcesPath =
+                $"{ResourcesPaths.RootPrefabsPathPrefix}{ResourcesPaths.PrefabsObjectsDirectory}/{animIdLeaf.NamedId}";
+            if (_serializedAssetsManager.ObjectPrefabsResourcesPaths.Contains(modelPrefabResourcesPath))
+                animIdLeaf.ModelPrefabLoader = new AssetLoaderFromResources<GameObject>(modelPrefabResourcesPath);
+
             // The base game has logic in EntityControl.CheckSpecialID that forces shadows off for all object animIds. This
             // causes problems for RollingRock and is the only reason it's not an Object when it should have been. To
             // make things more consistent, we will simulate this logic at the leaves, but patch it out in a patcher so
@@ -55,20 +73,8 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 animIdLeaf.IsModelEntity = false;
             }
 
-            string controllerResourcesPath = $"animationcontrollers/{animIdLeaf.NamedId}/{animIdLeaf.NamedId}";
-            if (_serializedAssetsManager.ResourcesPathIdByResourcesPath.TryGetValue(
-                    controllerResourcesPath,
-                    out List<long> controllerPathId))
-            {
-                animIdLeaf.DefaultAnimatorController = _serializedAssetsManager.ReadAnimIdControllerFromSerialized(
-                    _serializedAssetsManager.ResourcesAssetsFileInstance,
-                    controllerPathId[0]);
-            }
-
-            string modelPrefabResourcesPath =
-                $"{ResourcesPaths.RootPrefabsPathPrefix}{ResourcesPaths.PrefabsObjectsDirectory}/{animIdLeaf.NamedId}";
-            if (_serializedAssetsManager.ObjectPrefabsResourcesPaths.Contains(modelPrefabResourcesPath))
-                animIdLeaf.ModelPrefabLoader = new AssetLoaderFromResources<GameObject>(modelPrefabResourcesPath);
+            if (animIdLeaf.Object)
+                animIdLeaf.DefaultAnimatorController = null;
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

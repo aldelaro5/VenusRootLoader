@@ -6,8 +6,8 @@ namespace VenusRootLoader.Api.Leaves.AnimIdRendering;
 
 public closed class AnimIdRenderingScheme
 {
-    internal IAssetLoader<GameObject>? ModelPrefab { get; set; }
     internal AnimIdController? Controller { get; set; }
+    internal IAssetLoader<GameObject>? ModelPrefab { get; set; }
 
     protected AnimIdRenderingScheme(AnimIdController? controller, IAssetLoader<GameObject>? modelPrefab)
     {

@@ -1,5 +1,8 @@
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.Logging;
+using MonoMod.Cil;
+using MonoMod.Utils;
+using System.Reflection;
 using UnityEngine;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Api.Leaves.AnimIdRendering;
@@ -38,6 +41,32 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
 
     public void CollectBaseGameData()
     {
+        Dictionary<string, AssetLoaderFromResources<Sprite>> singleSpriteAnimIdStartingSpriteLoaders = [];
+
+        MethodInfo checkSpecialIdMethod = typeof(EntityControl).MethodByName(nameof(EntityControl.CheckSpecialID))!;
+        using DynamicMethodDefinition dmd = new(checkSpecialIdMethod);
+        ILContext context = new(dmd.Definition);
+        context.Invoke(ctx =>
+        {
+            ILCursor cursor = new(ctx);
+
+            ILLabel[] artifactLabels = [];
+            cursor.GotoNext(x => x.MatchSwitch(out artifactLabels!));
+            int firstAnimId = 0;
+            cursor.GotoPrev(x => x.MatchLdcI4(out firstAnimId));
+
+            for (int i = 0; i < artifactLabels.Length; i++)
+            {
+                MainManager.AnimIDs animId = (MainManager.AnimIDs)(firstAnimId + i);
+                cursor.GotoLabel(artifactLabels[i]);
+                string resourcesPath = "";
+                cursor.GotoNext(x => x.MatchLdstr(out resourcesPath!));
+                int arrayIndex = 0;
+                cursor.GotoNext(x => x.MatchLdcI4(out arrayIndex));
+                singleSpriteAnimIdStartingSpriteLoaders[animId.ToString()] = new(resourcesPath, arrayIndex);
+            }
+        });
+
         for (int i = 0; i < _animIdNamedIds.Length; i++)
         {
             AnimIdLeaf animIdLeaf = _animIdsRegistry.RegisterExisting(i, _animIdNamedIds[i]);
@@ -91,12 +120,11 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 animIdLeaf.OriginalIsModel = false;
             }
 
-            if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.KeyR)
-                or nameof(MainManager.AnimIDs.KeyL)
-                or nameof(MainManager.AnimIDs.Tablet))
+            if (singleSpriteAnimIdStartingSpriteLoaders.TryGetValue(
+                    animIdLeaf.NamedId,
+                    out AssetLoaderFromResources<Sprite> spriteLoader))
             {
-                // TODO: Add support for a fixed sprite rendering scheme.
-                animIdLeaf.RenderingScheme = new AnimIdAnimatedSpriteRendering(null!);
+                animIdLeaf.RenderingScheme = new AnimIdStaticSpriteRendering(spriteLoader);
                 continue;
             }
 

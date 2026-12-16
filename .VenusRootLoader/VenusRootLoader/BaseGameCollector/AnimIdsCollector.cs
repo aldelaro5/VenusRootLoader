@@ -149,6 +149,11 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                     ThrowHelper.ThrowNotSupportedException("An animId was both ismodel and object which is invalid.");
                     break;
             }
+
+            // This base game animId has back animstates, but isn't actually checked in UpdateSprite so it's in practice
+            // disabled. We should honor the base game, but let buds change it.
+            if (animIdLeaf.NamedId == nameof(MainManager.AnimIDs.MadeleineButler))
+                animIdLeaf.RenderingScheme.NoBackAnimstates = true;
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

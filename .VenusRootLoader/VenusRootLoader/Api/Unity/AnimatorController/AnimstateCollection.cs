@@ -442,4 +442,14 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
             ? keyName + VariantToSuffix[variant]
             : keyName;
     }
+
+    internal static string MakeStringKeyFromStandardAnimationAndVariant(
+        MainManager.Animations animation,
+        AnimstateVariant variant)
+    {
+        string baseName = animation.ToString();
+        return variant != AnimstateVariant.None
+            ? baseName + VariantToSuffix[variant]
+            : baseName;
+    }
 }

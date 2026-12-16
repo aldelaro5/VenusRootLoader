@@ -2,8 +2,10 @@ using Mono.Cecil.Cil;
 using MonoDetour.Cil;
 using MonoMod.Cil;
 using System.Reflection;
+using UnityEngine;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Api.Leaves.AnimIdRendering;
+using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.Extensions;
 using VenusRootLoader.Patching.Resources.AnimatorControllerPatchers;
 using VenusRootLoader.Registry;
@@ -28,11 +30,41 @@ namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 /// <item>Calls <see cref="EntityControl.SetAnimator"/> If the animId is a
 /// model which will force the game to load any model animId controller from resources.</item>
 /// </list></item>
+/// <item><see cref="EntityControl.UpdateSprite"/>: Changes the hardcoded logic that determines if an animId is allowed
+/// to have b (back) animstate variants being played automatically so it fits the leaves registry.</item>
 /// </list>
 /// </p>
 /// </summary>
 internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
 {
+    private static readonly string[] BackAnimstateNames =
+    [
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Idle,
+            AnimstateVariant.Back),
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Idle,
+            AnimstateVariant.BackInIce),
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Walk,
+            AnimstateVariant.Back),
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Walk,
+            AnimstateVariant.BackInIce),
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Jump,
+            AnimstateVariant.Back),
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Jump,
+            AnimstateVariant.BackInIce),
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Fall,
+            AnimstateVariant.Back),
+        AnimstateCollection.MakeStringKeyFromStandardAnimationAndVariant(
+            MainManager.Animations.Fall,
+            AnimstateVariant.BackInIce)
+    ];
+
     private static AnimIdTopLevelPatcher _instance = null!;
 
     private readonly ILeavesRegistry<AnimIdLeaf> _animIdsRegistry;
@@ -46,6 +78,7 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
     public void Patch()
     {
         Md.EntityControl.CheckSpecialID.ILHook(PatchCheckSpecialId);
+        Md.EntityControl.UpdateSprite.ILHook(PatchUpdateSprite);
     }
 
     private static void PatchCheckSpecialId(ILManipulationInfo info)
@@ -138,5 +171,58 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
     {
         if (_instance._animIdsRegistry.GetByGameId(entity.animid).IsModel)
             entity.SetAnimator();
+    }
+
+    private static void PatchUpdateSprite(ILManipulationInfo info)
+    {
+        ILCursor cursor = new(info.Context);
+        MethodInfo animatorRuntimeAnimatorControllerGetter = typeof(Animator)
+            .GetProperty(nameof(Animator.runtimeAnimatorController))!
+            .GetMethod;
+
+        cursor.GotoNext(x => x.MatchCallOrCallvirt(animatorRuntimeAnimatorControllerGetter));
+        cursor.GotoNext(x => x.MatchLdstr("b"));
+        cursor.GotoPrev(x => x.MatchBranch(out _));
+        int indexLastBranch = cursor.Index;
+        cursor.GotoPrev(x => x.MatchLdfld<EntityControl>(nameof(EntityControl.animstate)));
+        cursor.GotoNext(x => x.MatchBranch(out _));
+        int indexFirstBranch = cursor.Index;
+        cursor.Index++;
+        ILLabel labelSetAnimCall = null!;
+        cursor.GotoNext(x => x.MatchBranch(out labelSetAnimCall!));
+
+        cursor.Index = indexLastBranch;
+        cursor.Current.OpCode = OpCodes.Br;
+        cursor.Index--;
+        while (cursor.Index != indexFirstBranch)
+        {
+            cursor.Set(OpCodes.Nop);
+            cursor.Index--;
+        }
+
+        cursor.Index++;
+        cursor.SetAndAdvance(OpCodes.Ldarg_0);
+        cursor.SetToStaticDelegateCallAndAdvance(DoesAnimIdHaveEnabledBackAnimstate);
+        cursor.Set(OpCodes.Brtrue, labelSetAnimCall);
+    }
+
+    private static bool DoesAnimIdHaveEnabledBackAnimstate(EntityControl entity)
+    {
+        if (entity.originalid < 0)
+            return false;
+        AnimIdLeaf animIdLeaf = _instance._animIdsRegistry.GetByGameId(entity.originalid);
+        if (animIdLeaf.RenderingScheme.NoBackAnimstates)
+            return false;
+        AnimstateCollection? animstates = animIdLeaf.RenderingScheme.Controller?.Animstates;
+        if (animstates is null)
+            return false;
+
+        foreach (string backAnimstateName in BackAnimstateNames)
+        {
+            if (animstates.ContainsKey(backAnimstateName))
+                return true;
+        }
+
+        return false;
     }
 }

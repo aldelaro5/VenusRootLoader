@@ -10,6 +10,12 @@ public sealed class AnimIdAnimatedSpriteRendering : AnimIdRenderingScheme
         set => Controller = value;
     }
 
+    public bool ForceDisableBackAnimstates
+    {
+        get => NoBackAnimstates;
+        set => NoBackAnimstates = value;
+    }
+
     public AnimIdAnimatedSpriteRendering(AnimIdController defaultAnimatorController)
         : base(defaultAnimatorController, null)
     {

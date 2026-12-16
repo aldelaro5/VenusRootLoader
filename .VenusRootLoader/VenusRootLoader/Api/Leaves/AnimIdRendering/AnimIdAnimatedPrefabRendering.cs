@@ -18,6 +18,12 @@ public sealed class AnimIdAnimatedPrefabRendering : AnimIdRenderingScheme
         set => ModelPrefab = value;
     }
 
+    public bool ForceDisableBackAnimstates
+    {
+        get => NoBackAnimstates;
+        set => NoBackAnimstates = value;
+    }
+
     public AnimIdAnimatedPrefabRendering(AnimIdController controller, IAssetLoader<GameObject> modelPrefabLoader)
         : base(controller, modelPrefabLoader)
     {

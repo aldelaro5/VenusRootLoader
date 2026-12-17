@@ -6,13 +6,12 @@ namespace VenusRootLoader.Api.Leaves.AnimIdRendering;
 
 public closed class AnimIdRenderingScheme
 {
-    internal AnimIdController? Controller { get; set; }
-    internal IAssetLoader<GameObject>? ModelPrefab { get; set; }
-    internal bool NoBackAnimstates { get; set; }
+    public AnimIdController? Controller { get; }
+    public IAssetLoader<GameObject>? ModelPrefabLoader { get; }
 
-    protected AnimIdRenderingScheme(AnimIdController? controller, IAssetLoader<GameObject>? modelPrefab)
+    protected AnimIdRenderingScheme(AnimIdController? controller, IAssetLoader<GameObject>? modelPrefabLoader)
     {
         Controller = controller;
-        ModelPrefab = modelPrefab;
+        ModelPrefabLoader = modelPrefabLoader;
     }
 }

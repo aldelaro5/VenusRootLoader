@@ -131,7 +131,7 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             switch (animIdLeaf)
             {
                 case { OriginalObject: false, OriginalIsModel: false }:
-                    animIdLeaf.RenderingScheme = new AnimIdAnimatedSpriteRendering(controller!);
+                    animIdLeaf.RenderingScheme = new AnimIdStandardRendering(controller, null);
                     break;
                 case { OriginalObject: false, OriginalIsModel: true }:
                     if (modelPrefabLoader is null || controller is null)
@@ -140,10 +140,10 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                             "An ismodel animId had its controller or model null which is not expected.");
                     }
 
-                    animIdLeaf.RenderingScheme = new AnimIdAnimatedPrefabRendering(controller, modelPrefabLoader);
+                    animIdLeaf.RenderingScheme = new AnimIdStandardRendering(controller, modelPrefabLoader);
                     break;
                 case { OriginalObject: true, OriginalIsModel: false }:
-                    animIdLeaf.RenderingScheme = new AnimIdObjectPrefabRendering(modelPrefabLoader);
+                    animIdLeaf.RenderingScheme = new AnimIdStandardRendering(null, modelPrefabLoader);
                     break;
                 case { OriginalObject: true, OriginalIsModel: true }:
                     ThrowHelper.ThrowNotSupportedException("An animId was both ismodel and object which is invalid.");
@@ -153,7 +153,7 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             // This base game animId has back animstates, but isn't actually checked in UpdateSprite so it's in practice
             // disabled. We should honor the base game, but let buds change it.
             if (animIdLeaf.NamedId == nameof(MainManager.AnimIDs.MadeleineButler))
-                animIdLeaf.RenderingScheme.NoBackAnimstates = true;
+                animIdLeaf.ForceDisableBackAnimstateVariants = true;
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

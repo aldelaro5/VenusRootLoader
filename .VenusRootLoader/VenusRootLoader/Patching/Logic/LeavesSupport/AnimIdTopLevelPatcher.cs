@@ -224,8 +224,8 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         // cases that do not apply for this check.
         if (entity.animid < 0)
             return false;
-        if (animIdLeaf.RenderingScheme.NoBackAnimstates)
         AnimIdLeaf animIdLeaf = _instance._animIdsRegistry.GetByGameId(entity.animid);
+        if (animIdLeaf.ForceDisableBackAnimstateVariants)
             return false;
         AnimstateCollection? animstates = animIdLeaf.RenderingScheme.Controller?.Animstates;
         if (animstates is null)

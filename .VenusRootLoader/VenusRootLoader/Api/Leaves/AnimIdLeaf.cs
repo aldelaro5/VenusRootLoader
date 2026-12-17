@@ -17,11 +17,12 @@ public sealed class AnimIdLeaf : Leaf
     }
 
     internal bool OriginalIsModel { get; set; }
-    internal bool IsModel => RenderingScheme is AnimIdAnimatedPrefabRendering;
+    internal bool IsModel => RenderingScheme is { Controller: not null, ModelPrefabLoader: not null };
     internal bool OriginalObject { get; set; }
-    internal bool Object => RenderingScheme is AnimIdObjectPrefabRendering;
+    internal bool Object => RenderingScheme is { Controller: null, ModelPrefabLoader: not null };
 
     public AnimIdRenderingScheme RenderingScheme { get; set; } = null!;
+    public bool ForceDisableBackAnimstateVariants { get; set; }
 
     public float ShadowSize { get; set; } = 1.0f;
     public Vector3 StartingScale { get; set; } = Vector3.one;

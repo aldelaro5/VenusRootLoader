@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 using VenusRootLoader.Api.Leaves;
+using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Utility;
 
@@ -53,7 +54,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.ShakeOnDrop);
         sb.Append(',');
-        sb.Append(leaf.HasDigAnimation);
+        sb.Append(AnimIdHasDiggingAnimstates(leaf));
         sb.Append(',');
         sb.Append(leaf.ChangeAnimstateToJumpOrFallWhenJumping);
         sb.Append(',');
@@ -85,6 +86,18 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(leaf.Object);
 
         return sb.ToString();
+    }
+
+    private static bool AnimIdHasDiggingAnimstates(AnimIdLeaf leaf)
+    {
+        AnimstateCollection? animstates = leaf.RenderingScheme.Controller?.Animstates;
+        if (animstates is null)
+            return false;
+        if (animstates.ContainsKeyAnyVariant(MainManager.Animations.Dig))
+            return true;
+        if (animstates.ContainsKeyAnyVariant(MainManager.Animations.DigMove))
+            return true;
+        return false;
     }
 
     private static string FormatResourcePreload(AnimIdLeaf.AnimIdResourcePreload pr)
@@ -137,7 +150,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         }
 
         leaf.ShakeOnDrop = bool.Parse(fields[23]);
-        leaf.HasDigAnimation = bool.Parse(fields[24]);
+        // We skip 24 because this is diganim which we dynamically compute, but don't need to read.
         leaf.ChangeAnimstateToJumpOrFallWhenJumping = bool.Parse(fields[25]);
         leaf.FallsOnDrop = !bool.Parse(fields[26]);
         leaf.HasShadow = !bool.Parse(fields[27]);

@@ -34,7 +34,6 @@ public sealed class AnimIdLeaf : Leaf
     public Vector3 EmoticonOffset { get; set; }
     internal List<AnimIdResourcePreload> PreloadResources { get; } = new();
     public bool ShakeOnDrop { get; set; }
-    public bool HasDigAnimation { get; set; }
     public bool ChangeAnimstateToJumpOrFallWhenJumping { get; set; }
     public bool FallsOnDrop { get; set; } = true;
     public bool HasShadow { get; set; } = true;

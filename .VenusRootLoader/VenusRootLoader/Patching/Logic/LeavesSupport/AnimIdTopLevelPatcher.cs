@@ -22,6 +22,9 @@ namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 /// <item><see cref="EntityControl.CheckSpecialID"/>: Does multiple changes:
 /// <list type="bullet">
 /// <item>Change the artifacts animIds handling to add support for <see cref="AnimIdStaticSpriteRendering"/>.</item>
+/// <item>Change the <see cref="EntityControl.CreateShadow"/> call so it does it if <see cref="EntityControl.hasshadow"/>
+/// is true instead of <see cref="EntityControl.overrideshadow"/> since this isn't the purpose of this field and calling
+/// it slightly earlier has no negative consequences.</item>
 /// <item>Stop forcing <see cref="MainManager.AnimIDs.CoilyVine"/> to be object since we already made it object in the
 /// collector.</item>
 /// <item>Require the entity to not be an item entity for the object logic to happen which fixes <see cref="MainManager.AnimIDs.CrystalBerry"/>
@@ -116,6 +119,10 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         cursor.SetAndAdvance(OpCodes.Ldarg_0);
         cursor.SetToStaticDelegateCallAndAdvance(SetSpriteForStaticSpriteRendering);
 
+        // Change the CreateShadow call so it does it if hasshadow is true instead of overrideshadow.
+        cursor.GotoNext(x => x.MatchLdfld<EntityControl>(nameof(EntityControl.overrideshadow)));
+        cursor.SetToStaticDelegateCallAndAdvance(ShouldCreateShadow);
+
         // Stop forcing CoilyVine to be object. This is the switch before model / object logic applies.
         cursor.GotoNext(x => x.MatchSwitch(out _));
 
@@ -160,6 +167,8 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
             return false;
         return animIdLeaf.RenderingScheme is AnimIdStaticSpriteRendering;
     }
+
+    private static bool ShouldCreateShadow(EntityControl entity) => entity.shadow == null && entity.hasshadow;
 
     private static void SetSpriteForStaticSpriteRendering(MainManager.AnimIDs animId, EntityControl entity)
     {

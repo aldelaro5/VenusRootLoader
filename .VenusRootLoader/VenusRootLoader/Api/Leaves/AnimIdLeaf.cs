@@ -47,7 +47,7 @@ public sealed class AnimIdLeaf : Leaf
     public float StartingBobSpeed { get; set; }
     public bool HasIceAnimation { get; set; }
     public bool HasFlyingAnimationOverride { get; set; }
-    public bool ForcesShadow { get; set; }
+    public bool KeepShadowsUpdatedWhenInvisible { get; set; }
 
     [LeafInitializeFromNew]
     internal void InitializeFromNew(AnimIdRenderingScheme renderingScheme, Branch<DialogueBleepLeaf> bleep)

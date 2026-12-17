@@ -37,7 +37,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         // need to expose a very confusingly defined field (and buds can control this through the prefab anyway).
         AppendVector3ToStringBuilder(sb, Vector3.one);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.ModelOffset);
+        AppendVector3ToStringBuilder(sb, leaf.ModelPrefabLocalPosition);
         sb.Append(',');
         AppendVector3ToStringBuilder(sb, leaf.FreezeSize);
         sb.Append(',');
@@ -108,7 +108,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.Bleep = new(_bleepsRegistry.GetByGameId(int.Parse(fields[5], CultureInfo.InvariantCulture)));
         leaf.OriginalIsModel = bool.Parse(fields[6]);
         // We skip 7, 8 and 9 because that's the Vector3 for modelscale, see the comment above on the serialize side to learn more.
-        leaf.ModelOffset = ParseVector3(fields[10], fields[11], fields[12]);
+        leaf.ModelPrefabLocalPosition = ParseVector3(fields[10], fields[11], fields[12]);
         leaf.FreezeSize = ParseVector3(fields[13], fields[14], fields[15]);
         leaf.FreezeOffset = ParseVector3(fields[16], fields[17], fields[18]);
         leaf.EmoticonOffset = ParseVector3(fields[19], fields[20], fields[21]);

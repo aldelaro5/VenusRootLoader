@@ -139,6 +139,16 @@ internal sealed class EnemiesCollector : IBaseGameCollector
                 ResourcesPaths.DataEnemiesPath,
                 _enemiesData[i],
                 enemyLeaf);
+
+            // The base game hardcodes the modeloffset of this animId in CheckSpecialID to a value that's based on the
+            // enemy's height field. This means this collector has to be the one that honors this so we can patch it out
+            // later for the sake of consistency.
+            if (enemyLeaf.EntityAnimId.NamedId == nameof(MainManager.AnimIDs.TrappedMoth))
+            {
+                AnimIdLeaf animId = enemyLeaf.EntityAnimId.Resolve();
+                animId.ModelPrefabLocalPosition = new(0f, 0f - enemyLeaf.EntityHeight, 0f);
+            }
+
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {
                 enemyLeaf.LocalizedData[_languageRegistry.GetByGameId(j)] = new();

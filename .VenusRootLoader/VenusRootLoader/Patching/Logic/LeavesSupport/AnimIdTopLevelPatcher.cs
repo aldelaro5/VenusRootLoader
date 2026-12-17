@@ -6,6 +6,7 @@ using UnityEngine;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Api.Leaves.AnimIdRendering;
 using VenusRootLoader.Api.Unity.AnimatorController;
+using VenusRootLoader.BaseGameCollector;
 using VenusRootLoader.Extensions;
 using VenusRootLoader.Patching.Resources.AnimatorControllerPatchers;
 using VenusRootLoader.Registry;
@@ -32,6 +33,8 @@ namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 /// <item>Removes the logic that sets <see cref="EntityControl.hasshadow"/>
 /// to false when the animId is an object since we honor this default behavior for base game leaves. This gives leaves
 /// more control on the presence of the shadows.</item>
+/// <item>Stops overriding modeloffset of <see cref="MainManager.AnimIDs.TrappedMoth"/> because we already did it in the
+/// <see cref="EnemiesCollector"/>.</item>
 /// <item>Calls <see cref="EntityControl.SetAnimator"/> If the animId is a
 /// model which will force the game to load any model animId controller from resources.</item>
 /// </list></item>
@@ -90,7 +93,11 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
     {
         ILCursor cursor = new(info.Context);
         AnimIdLeaf coilyVineAnimId = _instance._animIdsRegistry.GetByEffectiveId(nameof(MainManager.AnimIDs.CoilyVine));
+        AnimIdLeaf trappedMothAnimId =
+            _instance._animIdsRegistry.GetByEffectiveId(nameof(MainManager.AnimIDs.TrappedMoth));
         FieldInfo entityControlItem = typeof(EntityControl).GetField(nameof(EntityControl.item));
+        ConstructorInfo vector3Constructor =
+            typeof(Vector3).GetConstructor([typeof(float), typeof(float), typeof(float)])!;
 
         // Add support for AnimIdStaticSpriteRendering. This is the artifacts animId switch.
         cursor.GotoNext(x => x.MatchSwitch(out _));
@@ -153,6 +160,15 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         }
 
         cursor.Set(OpCodes.Nop);
+
+        // Stop overriding the modeloffset of TrappedMoth
+        cursor.GotoNext(x => x.MatchLdcI4(trappedMothAnimId.GameId + 1));
+        cursor.GotoPrev(x => x.MatchLdfld<EntityControl>(nameof(EntityControl.animid)));
+        cursor.GotoPrev(x => x.MatchLdarg(0));
+
+        while (!cursor.Current.MatchCallOrCallvirt(vector3Constructor))
+            cursor.SetAndAdvance(OpCodes.Nop);
+        cursor.SetAndAdvance(OpCodes.Nop);
 
         // Call SetAnimator for model animIds.
         cursor.GotoNext(x => x.MatchCall<EntityControl>(nameof(EntityControl.AddModel)));

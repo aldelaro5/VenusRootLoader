@@ -12,6 +12,8 @@ using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 
+// TODO: Should we do something about the animid = -1 in CheckSpecialID, object logic to support rooted Animator?
+
 /// <summary>
 /// This patcher allows the <see cref="AnimIdLeaf"/> registry to function outside of the <see cref="RootAnimatorControllerPatcher"/>.
 /// <p>

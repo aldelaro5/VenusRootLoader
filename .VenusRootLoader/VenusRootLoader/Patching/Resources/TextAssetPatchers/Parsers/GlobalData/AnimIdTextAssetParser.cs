@@ -39,7 +39,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         AppendVector3ToStringBuilder(sb, leaf.FreezeOffset);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.FreezeFlipOffset);
+        AppendVector3ToStringBuilder(sb, leaf.EmoticonOffset);
         sb.Append(',');
 
         IEnumerable<string> preloadResourcesStrings = leaf.PreloadResources
@@ -53,7 +53,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(!leaf.HasJumpAnimationOverride);
         sb.Append(',');
-        sb.Append(!leaf.FallsWhenFrozen);
+        sb.Append(!leaf.FallsOnDrop);
         sb.Append(',');
         sb.Append(!leaf.HasShadow);
         sb.Append(',');
@@ -67,9 +67,10 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.UnusedStartingHeight);
         sb.Append(',');
-        sb.Append(leaf.StartingBobSpeed);
+        // Normally, it goes startbobspd then startbobfreq, but their semantics are backward.
+        sb.Append(leaf.StartingBobRange);
         sb.Append(',');
-        sb.Append(leaf.StartingBobFrequency);
+        sb.Append(leaf.StartingBobSpeed);
         sb.Append(',');
         sb.Append(leaf.HasIceAnimation);
         sb.Append(',');
@@ -106,7 +107,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.ModelOffset = ParseVector3(fields[10], fields[11], fields[12]);
         leaf.FreezeSize = ParseVector3(fields[13], fields[14], fields[15]);
         leaf.FreezeOffset = ParseVector3(fields[16], fields[17], fields[18]);
-        leaf.FreezeFlipOffset = ParseVector3(fields[19], fields[20], fields[21]);
+        leaf.EmoticonOffset = ParseVector3(fields[19], fields[20], fields[21]);
 
         leaf.PreloadResources.Clear();
         string[] preloadResources = fields[22].Split(StringUtils.QuestionMarkSplitDelimiter);
@@ -134,15 +135,16 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.ShakeOnDrop = bool.Parse(fields[23]);
         leaf.HasDigAnimation = bool.Parse(fields[24]);
         leaf.HasJumpAnimationOverride = !bool.Parse(fields[25]);
-        leaf.FallsWhenFrozen = !bool.Parse(fields[26]);
+        leaf.FallsOnDrop = !bool.Parse(fields[26]);
         leaf.HasShadow = !bool.Parse(fields[27]);
         leaf.WalkType = (EntityControl.WalkType)int.Parse(fields[28], CultureInfo.InvariantCulture);
         leaf.UnusedBaseIdleAnimState = int.Parse(fields[29], CultureInfo.InvariantCulture);
         leaf.UnusedBaseWalkAnimState = int.Parse(fields[30], CultureInfo.InvariantCulture);
         leaf.MinimumHeight = float.Parse(fields[31], CultureInfo.InvariantCulture);
         leaf.UnusedStartingHeight = float.Parse(fields[32], CultureInfo.InvariantCulture);
-        leaf.StartingBobSpeed = float.Parse(fields[33], CultureInfo.InvariantCulture);
-        leaf.StartingBobFrequency = float.Parse(fields[34], CultureInfo.InvariantCulture);
+        // Normally, it goes startbobspd then startbobfreq, but their semantics are backward.
+        leaf.StartingBobRange = float.Parse(fields[33], CultureInfo.InvariantCulture);
+        leaf.StartingBobSpeed = float.Parse(fields[34], CultureInfo.InvariantCulture);
         leaf.HasIceAnimation = bool.Parse(fields[35]);
         leaf.HasFlyingAnimationOverride = bool.Parse(fields[36]);
         leaf.ForcesShadow = bool.Parse(fields[37]);

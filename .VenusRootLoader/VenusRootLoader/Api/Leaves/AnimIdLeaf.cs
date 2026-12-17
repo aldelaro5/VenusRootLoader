@@ -31,20 +31,20 @@ public sealed class AnimIdLeaf : Leaf
     public Vector3 ModelOffset { get; set; }
     public Vector3 FreezeSize { get; set; }
     public Vector3 FreezeOffset { get; set; }
-    public Vector3 FreezeFlipOffset { get; set; }
+    public Vector3 EmoticonOffset { get; set; }
     internal List<AnimIdResourcePreload> PreloadResources { get; } = new();
     public bool ShakeOnDrop { get; set; }
     public bool HasDigAnimation { get; set; }
     public bool HasJumpAnimationOverride { get; set; } = true;
-    public bool FallsWhenFrozen { get; set; } = true;
+    public bool FallsOnDrop { get; set; } = true;
     public bool HasShadow { get; set; } = true;
     public EntityControl.WalkType WalkType { get; set; }
     internal int UnusedBaseIdleAnimState { get; set; }
     internal int UnusedBaseWalkAnimState { get; set; }
     public float MinimumHeight { get; set; }
     internal float UnusedStartingHeight { get; set; }
+    public float StartingBobRange { get; set; }
     public float StartingBobSpeed { get; set; }
-    public float StartingBobFrequency { get; set; }
     public bool HasIceAnimation { get; set; }
     public bool HasFlyingAnimationOverride { get; set; }
     public bool ForcesShadow { get; set; }

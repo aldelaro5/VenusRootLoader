@@ -219,10 +219,13 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
 
     private static bool DoesAnimIdHaveEnabledBackAnimstate(EntityControl entity)
     {
-        if (entity.originalid < 0)
+        // Base game uses originalid, but this was accidentally working because it would diverge in case of recreating the
+        // player entities and since all of them have back animstates, nothing bad happened. AnimId is only wrong in some
+        // cases that do not apply for this check.
+        if (entity.animid < 0)
             return false;
-        AnimIdLeaf animIdLeaf = _instance._animIdsRegistry.GetByGameId(entity.originalid);
         if (animIdLeaf.RenderingScheme.NoBackAnimstates)
+        AnimIdLeaf animIdLeaf = _instance._animIdsRegistry.GetByGameId(entity.animid);
             return false;
         AnimstateCollection? animstates = animIdLeaf.RenderingScheme.Controller?.Animstates;
         if (animstates is null)

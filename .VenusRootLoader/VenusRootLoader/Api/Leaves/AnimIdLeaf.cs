@@ -28,7 +28,6 @@ public sealed class AnimIdLeaf : Leaf
     public Vector3 StartingScale { get; set; } = Vector3.one;
     public float BleepPitch { get; set; } = 1.0f;
     public Branch<DialogueBleepLeaf> Bleep { get; set; } = null!;
-    public Vector3 ModelScale { get; set; }
     public Vector3 ModelOffset { get; set; }
     public Vector3 FreezeSize { get; set; }
     public Vector3 FreezeOffset { get; set; }

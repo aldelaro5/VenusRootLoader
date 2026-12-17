@@ -31,7 +31,11 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.IsModel);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.ModelScale);
+        // The modelscale is the starting localEulerAngles of the model prefab for ismodel animIds, but in practice, it
+        // never has an effect because every animId in the base game has their angles already set to the same value or the
+        // value is Vector3.one which cancels the effects. It's better to normalize everyone to Vector3.one so we don't
+        // need to expose a very confusingly defined field (and buds can control this through the prefab anyway).
+        AppendVector3ToStringBuilder(sb, Vector3.one);
         sb.Append(',');
         AppendVector3ToStringBuilder(sb, leaf.ModelOffset);
         sb.Append(',');
@@ -103,7 +107,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.BleepPitch = float.Parse(fields[4], CultureInfo.InvariantCulture);
         leaf.Bleep = new(_bleepsRegistry.GetByGameId(int.Parse(fields[5], CultureInfo.InvariantCulture)));
         leaf.OriginalIsModel = bool.Parse(fields[6]);
-        leaf.ModelScale = ParseVector3(fields[7], fields[8], fields[9]);
+        // We skip 7, 8 and 9 because that's the Vector3 for modelscale, see the comment above on the serialize side to learn more.
         leaf.ModelOffset = ParseVector3(fields[10], fields[11], fields[12]);
         leaf.FreezeSize = ParseVector3(fields[13], fields[14], fields[15]);
         leaf.FreezeOffset = ParseVector3(fields[16], fields[17], fields[18]);

@@ -55,7 +55,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.HasDigAnimation);
         sb.Append(',');
-        sb.Append(!leaf.HasJumpAnimationOverride);
+        sb.Append(leaf.ChangeAnimstateToJumpOrFallWhenJumping);
         sb.Append(',');
         sb.Append(!leaf.FallsOnDrop);
         sb.Append(',');
@@ -138,7 +138,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
 
         leaf.ShakeOnDrop = bool.Parse(fields[23]);
         leaf.HasDigAnimation = bool.Parse(fields[24]);
-        leaf.HasJumpAnimationOverride = !bool.Parse(fields[25]);
+        leaf.ChangeAnimstateToJumpOrFallWhenJumping = bool.Parse(fields[25]);
         leaf.FallsOnDrop = !bool.Parse(fields[26]);
         leaf.HasShadow = !bool.Parse(fields[27]);
         leaf.WalkType = (EntityControl.WalkType)int.Parse(fields[28], CultureInfo.InvariantCulture);

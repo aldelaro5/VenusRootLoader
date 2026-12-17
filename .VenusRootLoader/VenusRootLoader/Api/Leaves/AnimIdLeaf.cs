@@ -35,7 +35,7 @@ public sealed class AnimIdLeaf : Leaf
     internal List<AnimIdResourcePreload> PreloadResources { get; } = new();
     public bool ShakeOnDrop { get; set; }
     public bool HasDigAnimation { get; set; }
-    public bool HasJumpAnimationOverride { get; set; } = true;
+    public bool ChangeAnimstateToJumpOrFallWhenJumping { get; set; }
     public bool FallsOnDrop { get; set; } = true;
     public bool HasShadow { get; set; } = true;
     public EntityControl.WalkType WalkType { get; set; }

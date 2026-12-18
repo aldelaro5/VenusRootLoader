@@ -77,7 +77,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.StartingBobSpeed);
         sb.Append(',');
-        sb.Append(leaf.HasIceAnimation);
+        sb.Append(leaf.HasIceAnimstateVariants);
         sb.Append(',');
         sb.Append(!leaf.ChangeAnimstateWhileAirborne);
         sb.Append(',');
@@ -162,7 +162,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         // Normally, it goes startbobspd then startbobfreq, but their semantics are backward.
         leaf.StartingBobRange = float.Parse(fields[33], CultureInfo.InvariantCulture);
         leaf.StartingBobSpeed = float.Parse(fields[34], CultureInfo.InvariantCulture);
-        leaf.HasIceAnimation = bool.Parse(fields[35]);
+        leaf.HasIceAnimstateVariants = bool.Parse(fields[35]);
         leaf.ChangeAnimstateWhileAirborne = !bool.Parse(fields[36]);
         leaf.KeepShadowsUpdatedWhenInvisible = bool.Parse(fields[37]);
         leaf.OriginalObject = bool.Parse(fields[38]);

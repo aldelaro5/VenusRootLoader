@@ -44,7 +44,7 @@ public sealed class AnimIdLeaf : Leaf
     internal float UnusedStartingHeight { get; set; }
     public float StartingBobRange { get; set; }
     public float StartingBobSpeed { get; set; }
-    public bool HasIceAnimation { get; set; }
+    public bool HasIceAnimstateVariants { get; set; }
     public bool ChangeAnimstateWhileAirborne { get; set; } = true;
     public bool KeepShadowsUpdatedWhenInvisible { get; set; }
 

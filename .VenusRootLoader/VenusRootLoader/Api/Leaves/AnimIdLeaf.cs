@@ -45,7 +45,7 @@ public sealed class AnimIdLeaf : Leaf
     public float StartingBobRange { get; set; }
     public float StartingBobSpeed { get; set; }
     public bool HasIceAnimation { get; set; }
-    public bool HasFlyingAnimationOverride { get; set; }
+    public bool ChangeAnimstateWhileAirborne { get; set; } = true;
     public bool KeepShadowsUpdatedWhenInvisible { get; set; }
 
     [LeafInitializeFromNew]

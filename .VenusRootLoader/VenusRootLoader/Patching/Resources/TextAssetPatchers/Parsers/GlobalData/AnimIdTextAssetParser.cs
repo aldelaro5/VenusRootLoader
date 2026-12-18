@@ -79,7 +79,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.HasIceAnimation);
         sb.Append(',');
-        sb.Append(leaf.HasFlyingAnimationOverride);
+        sb.Append(!leaf.ChangeAnimstateWhileAirborne);
         sb.Append(',');
         sb.Append(leaf.KeepShadowsUpdatedWhenInvisible);
         sb.Append(',');
@@ -163,7 +163,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.StartingBobRange = float.Parse(fields[33], CultureInfo.InvariantCulture);
         leaf.StartingBobSpeed = float.Parse(fields[34], CultureInfo.InvariantCulture);
         leaf.HasIceAnimation = bool.Parse(fields[35]);
-        leaf.HasFlyingAnimationOverride = bool.Parse(fields[36]);
+        leaf.ChangeAnimstateWhileAirborne = !bool.Parse(fields[36]);
         leaf.KeepShadowsUpdatedWhenInvisible = bool.Parse(fields[37]);
         leaf.OriginalObject = bool.Parse(fields[38]);
     }

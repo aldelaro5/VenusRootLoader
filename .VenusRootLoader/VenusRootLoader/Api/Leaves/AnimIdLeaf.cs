@@ -1,4 +1,3 @@
-using UnityEngine;
 using VenusRootLoader.Api.Leaves.AnimIdRendering;
 using VenusRootLoader.SourceGenerators;
 
@@ -17,36 +16,32 @@ public sealed class AnimIdLeaf : Leaf
     }
 
     internal bool OriginalIsModel { get; set; }
-    internal bool IsModel => RenderingScheme is { Controller: not null, ModelPrefabLoader: not null };
+    internal bool IsModel => RenderingScheme is { DefaultAnimatorController: not null, ModelPrefabLoader: not null };
     internal bool OriginalObject { get; set; }
-    internal bool Object => RenderingScheme is { Controller: null, ModelPrefabLoader: not null };
+    internal bool Object => RenderingScheme is { DefaultAnimatorController: null, ModelPrefabLoader: not null };
+    internal List<AnimIdResourcePreload> PreloadResources { get; } = new();
 
     public AnimIdRenderingScheme RenderingScheme { get; set; } = null!;
-    public bool ForceDisableBackAnimstateVariants { get; set; }
 
-    public float ShadowSize { get; set; } = 1.0f;
-    public Vector3 StartingScale { get; set; } = Vector3.one;
     public float BleepPitch { get; set; } = 1.0f;
     public Branch<DialogueBleepLeaf> Bleep { get; set; } = null!;
-    public Vector3 ModelPrefabLocalPosition { get; set; }
-    public Vector3 FreezeSize { get; set; }
-    public Vector3 FreezeOffset { get; set; }
-    public Vector3 EmoticonOffset { get; set; }
-    internal List<AnimIdResourcePreload> PreloadResources { get; } = new();
-    public bool ShakeOnDrop { get; set; }
-    public bool ChangeAnimstateToJumpOrFallWhenJumping { get; set; }
-    public bool FallsOnDrop { get; set; } = true;
-    public bool HasShadow { get; set; } = true;
-    public bool JumpsWhileMovingOnGround { get; set; }
-    internal int UnusedBaseIdleAnimState { get; set; }
-    internal int UnusedBaseWalkAnimState { get; set; }
+
     public float MinimumHeight { get; set; }
-    internal float UnusedStartingHeight { get; set; }
     public float StartingBobRange { get; set; }
     public float StartingBobSpeed { get; set; }
-    public bool HasIceAnimstateVariants { get; set; }
-    public bool ChangeAnimstateWhileAirborne { get; set; } = true;
+
+    public bool ShakeOnDrop { get; set; }
+    public bool FallsOnDrop { get; set; } = true;
+
+    public bool HasShadow { get; set; } = true;
+    public float ShadowSize { get; set; } = 1.0f;
     public bool KeepShadowsUpdatedWhenInvisible { get; set; }
+
+    public bool JumpsWhileMovingOnGround { get; set; }
+
+    internal int UnusedBaseIdleAnimState { get; set; }
+    internal int UnusedBaseWalkAnimState { get; set; }
+    internal float UnusedStartingHeight { get; set; }
 
     [LeafInitializeFromNew]
     internal void InitializeFromNew(AnimIdRenderingScheme renderingScheme, Branch<DialogueBleepLeaf> bleep)

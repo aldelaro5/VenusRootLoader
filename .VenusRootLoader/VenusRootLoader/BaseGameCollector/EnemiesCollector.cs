@@ -146,7 +146,7 @@ internal sealed class EnemiesCollector : IBaseGameCollector
             if (enemyLeaf.EntityAnimId.NamedId == nameof(MainManager.AnimIDs.TrappedMoth))
             {
                 AnimIdLeaf animId = enemyLeaf.EntityAnimId.Resolve();
-                animId.ModelPrefabLocalPosition = new(0f, 0f - enemyLeaf.EntityHeight, 0f);
+                animId.RenderingScheme.ModelPrefabLocalPosition = new(0f, 0f - enemyLeaf.EntityHeight, 0f);
             }
 
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)

@@ -70,6 +70,18 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
         for (int i = 0; i < _animIdNamedIds.Length; i++)
         {
             AnimIdLeaf animIdLeaf = _animIdsRegistry.RegisterExisting(i, _animIdNamedIds[i]);
+            if (singleSpriteAnimIdStartingSpriteLoaders.TryGetValue(
+                    animIdLeaf.NamedId,
+                    out AssetLoaderFromResources<Sprite> spriteLoader))
+            {
+                animIdLeaf.RenderingScheme = new AnimIdStaticSpriteRendering(spriteLoader);
+            }
+            else
+            {
+                // The controller and model prefab will be assigned later.
+                animIdLeaf.RenderingScheme = new AnimIdStandardRendering(null, null);
+            }
+
             _animIdTextAssetParser.FromTextAssetSerializedString(
                 ResourcesPaths.DataAnimIdsPath,
                 _animIdsData[i],
@@ -120,18 +132,19 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                 animIdLeaf.OriginalIsModel = false;
             }
 
-            if (singleSpriteAnimIdStartingSpriteLoaders.TryGetValue(
-                    animIdLeaf.NamedId,
-                    out AssetLoaderFromResources<Sprite> spriteLoader))
-            {
-                animIdLeaf.RenderingScheme = new AnimIdStaticSpriteRendering(spriteLoader);
+            // This base game animId has back animstates, but isn't actually checked in UpdateSprite so it's in practice
+            // disabled. We should honor the base game, but let buds change it.
+            if (animIdLeaf.NamedId == nameof(MainManager.AnimIDs.MadeleineButler))
+                animIdLeaf.RenderingScheme.ForceDisableBackAnimstateVariants = true;
+
+            if (animIdLeaf.RenderingScheme is AnimIdStaticSpriteRendering)
                 continue;
-            }
 
             switch (animIdLeaf)
             {
                 case { OriginalObject: false, OriginalIsModel: false }:
-                    animIdLeaf.RenderingScheme = new AnimIdStandardRendering(controller, null);
+                    animIdLeaf.RenderingScheme.DefaultAnimatorController = controller;
+                    animIdLeaf.RenderingScheme.ModelPrefabLoader = null;
                     break;
                 case { OriginalObject: false, OriginalIsModel: true }:
                     if (modelPrefabLoader is null || controller is null)
@@ -140,20 +153,17 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                             "An ismodel animId had its controller or model null which is not expected.");
                     }
 
-                    animIdLeaf.RenderingScheme = new AnimIdStandardRendering(controller, modelPrefabLoader);
+                    animIdLeaf.RenderingScheme.DefaultAnimatorController = controller;
+                    animIdLeaf.RenderingScheme.ModelPrefabLoader = modelPrefabLoader;
                     break;
                 case { OriginalObject: true, OriginalIsModel: false }:
-                    animIdLeaf.RenderingScheme = new AnimIdStandardRendering(null, modelPrefabLoader);
+                    animIdLeaf.RenderingScheme.DefaultAnimatorController = null;
+                    animIdLeaf.RenderingScheme.ModelPrefabLoader = modelPrefabLoader;
                     break;
                 case { OriginalObject: true, OriginalIsModel: true }:
                     ThrowHelper.ThrowNotSupportedException("An animId was both ismodel and object which is invalid.");
                     break;
             }
-
-            // This base game animId has back animstates, but isn't actually checked in UpdateSprite so it's in practice
-            // disabled. We should honor the base game, but let buds change it.
-            if (animIdLeaf.NamedId == nameof(MainManager.AnimIDs.MadeleineButler))
-                animIdLeaf.ForceDisableBackAnimstateVariants = true;
         }
 
         RootCollector.LogCollectedAmount(_logger, _animIdsRegistry, _animIdNamedIds.Length);

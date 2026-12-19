@@ -6,8 +6,10 @@ namespace VenusRootLoader.Api.Leaves.AnimIdRendering;
 
 public sealed class AnimIdStandardRendering : AnimIdRenderingScheme
 {
-    public AnimIdStandardRendering(AnimIdController? controller, IAssetLoader<GameObject>? modelPrefabLoader)
-        : base(controller, modelPrefabLoader)
+    public AnimIdStandardRendering(
+        AnimIdController? defaultAnimatorController,
+        IAssetLoader<GameObject>? modelPrefabLoader)
+        : base(defaultAnimatorController, modelPrefabLoader)
     {
     }
 }

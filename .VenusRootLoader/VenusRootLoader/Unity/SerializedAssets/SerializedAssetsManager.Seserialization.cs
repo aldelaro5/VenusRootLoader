@@ -27,7 +27,7 @@ internal sealed partial class SerializedAssetsManager
     {
         foreach (AnimIdLeaf animIdLeaf in _animIdLeavesRegistry)
         {
-            if (animIdLeaf.RenderingScheme.Controller is null)
+            if (animIdLeaf.RenderingScheme.DefaultAnimatorController is null)
                 continue;
 
             string controllerBundlePath =
@@ -37,13 +37,13 @@ internal sealed partial class SerializedAssetsManager
             AssetTypeValueField newController = ControllerPrototype.Clone();
             SerializeControllerToUnity(
                 animIdLeaf.NamedId,
-                animIdLeaf.RenderingScheme.Controller,
+                animIdLeaf.RenderingScheme.DefaultAnimatorController,
                 newController,
                 assetDependencies);
 
             AssetFileInfo newFileInfo = AssetFileInfo.Create(
                 VenusRootLoaderAssetsFileInstance.file,
-                animIdLeaf.RenderingScheme.Controller.PathIdInBundle,
+                animIdLeaf.RenderingScheme.DefaultAnimatorController.PathIdInBundle,
                 (int)AssetClassID.AnimatorController,
                 AssetsManager.ClassDatabase)!;
             newFileInfo.SetNewData(newController);

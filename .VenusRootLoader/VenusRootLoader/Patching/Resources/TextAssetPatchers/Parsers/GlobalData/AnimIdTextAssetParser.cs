@@ -26,9 +26,9 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.StartingScale);
         sb.Append(',');
-        sb.Append(leaf.BleepPitch);
+        sb.Append(leaf.DialogueBleep.Pitch);
         sb.Append(',');
-        sb.Append(leaf.Bleep.Resolve().GameId);
+        sb.Append(leaf.DialogueBleep.Sound.Resolve().GameId);
         sb.Append(',');
         sb.Append(leaf.IsModel);
         sb.Append(',');
@@ -40,11 +40,11 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.ModelPrefabLocalPosition);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.FreezeSize);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.IceCubeScaleWhenFrozen);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.FreezeOffset);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.IceCubeLocalPositionWhenFrozen);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.EmoticonOffset);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.EmoticonLocalPosition);
         sb.Append(',');
 
         IEnumerable<string> preloadResourcesStrings = leaf.PreloadResources
@@ -122,14 +122,16 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
 
         leaf.AnimationRenderingScheme.ShadowSize = float.Parse(fields[0], CultureInfo.InvariantCulture);
         leaf.AnimationRenderingScheme.StartingScale = ParseVector3(fields[1], fields[2], fields[3]);
-        leaf.BleepPitch = float.Parse(fields[4], CultureInfo.InvariantCulture);
-        leaf.Bleep = new(_bleepsRegistry.GetByGameId(int.Parse(fields[5], CultureInfo.InvariantCulture)));
+        float bleepPitch = float.Parse(fields[4], CultureInfo.InvariantCulture);
+        Branch<DialogueBleepLeaf> dialogueBleep =
+            new(_bleepsRegistry.GetByGameId(int.Parse(fields[5], CultureInfo.InvariantCulture)));
+        leaf.DialogueBleep = new(dialogueBleep, bleepPitch);
         leaf.OriginalIsModel = bool.Parse(fields[6]);
         // We skip 7, 8 and 9 because that's the Vector3 for modelscale, see the comment above on the serialize side to learn more.
         leaf.AnimationRenderingScheme.ModelPrefabLocalPosition = ParseVector3(fields[10], fields[11], fields[12]);
-        leaf.AnimationRenderingScheme.FreezeSize = ParseVector3(fields[13], fields[14], fields[15]);
-        leaf.AnimationRenderingScheme.FreezeOffset = ParseVector3(fields[16], fields[17], fields[18]);
-        leaf.AnimationRenderingScheme.EmoticonOffset = ParseVector3(fields[19], fields[20], fields[21]);
+        leaf.AnimationRenderingScheme.IceCubeScaleWhenFrozen = ParseVector3(fields[13], fields[14], fields[15]);
+        leaf.AnimationRenderingScheme.IceCubeLocalPositionWhenFrozen = ParseVector3(fields[16], fields[17], fields[18]);
+        leaf.AnimationRenderingScheme.EmoticonLocalPosition = ParseVector3(fields[19], fields[20], fields[21]);
 
         leaf.PreloadResources.Clear();
         string[] preloadResources = fields[22].Split(StringUtils.QuestionMarkSplitDelimiter);

@@ -9,9 +9,7 @@ public sealed class AnimIdLeaf : Leaf
     internal AnimIdLeaf(int gameId, string creatorId, string namedId) : base(gameId, creatorId, namedId) { }
 
     public AnimIdAnimationRenderingScheme AnimationRenderingScheme { get; set; } = null!;
-
-    public float BleepPitch { get; set; } = 1.0f;
-    public Branch<DialogueBleepLeaf> Bleep { get; set; } = null!;
+    public AnimIdDialogueBleep DialogueBleep { get; set; } = null!;
 
     internal sealed class AnimIdResourcePreload
     {
@@ -39,9 +37,9 @@ public sealed class AnimIdLeaf : Leaf
     [LeafInitializeFromNew]
     internal void InitializeFromNew(
         AnimIdAnimationRenderingScheme animationRenderingScheme,
-        Branch<DialogueBleepLeaf> bleep)
+        AnimIdDialogueBleep dialogueBleep)
     {
         AnimationRenderingScheme = animationRenderingScheme;
-        Bleep = bleep;
+        DialogueBleep = dialogueBleep;
     }
 }

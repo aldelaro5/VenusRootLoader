@@ -38,7 +38,7 @@ internal sealed class DialogueBleepCollector : IBaseGameCollector
         for (int i = 0; i < dialogueBleeps.Count; i++)
         {
             DialogueBleepLeaf dialogueBleepLeaf = _dialogueBleepsRegistry.RegisterExisting(i, i.ToString());
-            dialogueBleepLeaf.BleepSound = new AssetLoaderFromResources<AudioClip>(
+            dialogueBleepLeaf.AudioClipLoader = new AssetLoaderFromResources<AudioClip>(
                 $"{AudioSoundsDialogueResourcesPath}" +
                 $"/{dialogueBleeps[i]}");
         }

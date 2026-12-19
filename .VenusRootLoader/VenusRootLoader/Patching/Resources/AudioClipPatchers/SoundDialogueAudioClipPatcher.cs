@@ -29,7 +29,7 @@ internal sealed class SoundDialoguesAudioClipPatcher : IAudioClipPatcher
 
         int gameId = int.Parse(
             path.Replace($"{ResourcesPaths.AudioSoundsDialogueDirectory}/Dialogue", string.Empty));
-        AudioClip bleepSound = _dialogueBleepsRegistry.GetByGameId(gameId).BleepSound.LoadAsset();
+        AudioClip bleepSound = _dialogueBleepsRegistry.GetByGameId(gameId).AudioClipLoader.LoadAsset();
         // This is important because the game may use the name to discover what bleep the AudioClip is playing.
         bleepSound.name = $"Dialogue{gameId}";
         return bleepSound;

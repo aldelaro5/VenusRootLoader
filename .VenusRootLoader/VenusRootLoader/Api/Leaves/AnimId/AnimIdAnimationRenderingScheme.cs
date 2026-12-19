@@ -21,9 +21,9 @@ public sealed class AnimIdAnimationRenderingScheme
     public float StartingBobRange { get; set; }
     public float StartingBobSpeed { get; set; }
 
-    public Vector3 FreezeSize { get; set; }
-    public Vector3 FreezeOffset { get; set; }
-    public Vector3 EmoticonOffset { get; set; }
+    public Vector3 IceCubeScaleWhenFrozen { get; set; }
+    public Vector3 IceCubeLocalPositionWhenFrozen { get; set; }
+    public Vector3 EmoticonLocalPosition { get; set; }
 
     public bool ShakeOnDrop { get; set; }
     public bool FallsOnDrop { get; set; } = true;
@@ -52,9 +52,9 @@ public sealed class AnimIdAnimationRenderingScheme
             ChangeAnimstateWhileAirborne = ChangeAnimstateWhileAirborne,
             HasIceAnimstateVariants = HasIceAnimstateVariants,
             ForceDisableBackAnimstateVariants = ForceDisableBackAnimstateVariants,
-            FreezeSize = FreezeSize,
-            FreezeOffset = FreezeOffset,
-            EmoticonOffset = EmoticonOffset
+            IceCubeScaleWhenFrozen = IceCubeScaleWhenFrozen,
+            IceCubeLocalPositionWhenFrozen = IceCubeLocalPositionWhenFrozen,
+            EmoticonLocalPosition = EmoticonLocalPosition
         };
     }
 }

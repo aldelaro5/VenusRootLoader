@@ -1,11 +1,7 @@
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.Logging;
-using MonoMod.Cil;
-using MonoMod.Utils;
-using System.Reflection;
 using UnityEngine;
 using VenusRootLoader.Api.Leaves;
-using VenusRootLoader.Api.Leaves.AnimIdRendering;
 using VenusRootLoader.Api.Unity;
 using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
@@ -41,47 +37,9 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
 
     public void CollectBaseGameData()
     {
-        Dictionary<string, AssetLoaderFromResources<Sprite>> singleSpriteAnimIdStartingSpriteLoaders = [];
-
-        MethodInfo checkSpecialIdMethod = typeof(EntityControl).MethodByName(nameof(EntityControl.CheckSpecialID))!;
-        using DynamicMethodDefinition dmd = new(checkSpecialIdMethod);
-        ILContext context = new(dmd.Definition);
-        context.Invoke(ctx =>
-        {
-            ILCursor cursor = new(ctx);
-
-            ILLabel[] artifactLabels = [];
-            cursor.GotoNext(x => x.MatchSwitch(out artifactLabels!));
-            int firstAnimId = 0;
-            cursor.GotoPrev(x => x.MatchLdcI4(out firstAnimId));
-
-            for (int i = 0; i < artifactLabels.Length; i++)
-            {
-                MainManager.AnimIDs animId = (MainManager.AnimIDs)(firstAnimId + i);
-                cursor.GotoLabel(artifactLabels[i]);
-                string resourcesPath = "";
-                cursor.GotoNext(x => x.MatchLdstr(out resourcesPath!));
-                int arrayIndex = 0;
-                cursor.GotoNext(x => x.MatchLdcI4(out arrayIndex));
-                singleSpriteAnimIdStartingSpriteLoaders[animId.ToString()] = new(resourcesPath, arrayIndex);
-            }
-        });
-
         for (int i = 0; i < _animIdNamedIds.Length; i++)
         {
             AnimIdLeaf animIdLeaf = _animIdsRegistry.RegisterExisting(i, _animIdNamedIds[i]);
-            if (singleSpriteAnimIdStartingSpriteLoaders.TryGetValue(
-                    animIdLeaf.NamedId,
-                    out AssetLoaderFromResources<Sprite> spriteLoader))
-            {
-                animIdLeaf.RenderingScheme = new AnimIdStaticSpriteRendering(spriteLoader);
-            }
-            else
-            {
-                // The controller and model prefab will be assigned later.
-                animIdLeaf.RenderingScheme = new AnimIdStandardRendering(null, null);
-            }
-
             _animIdTextAssetParser.FromTextAssetSerializedString(
                 ResourcesPaths.DataAnimIdsPath,
                 _animIdsData[i],
@@ -118,7 +76,10 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             // make things more consistent, we will simulate this logic at the leaves, but patch it out in a patcher so
             // buds can decide if they want shadows or not for any object animIds.
             if (animIdLeaf.OriginalObject)
-                animIdLeaf.HasShadow = animIdLeaf.NamedId == nameof(MainManager.AnimIDs.RollingRock);
+            {
+                animIdLeaf.AnimationRenderingScheme.HasShadow =
+                    animIdLeaf.NamedId == nameof(MainManager.AnimIDs.RollingRock);
+            }
 
             // These should have been Objects so we change them to be object. if the change would have had bad effects,
             // the patcher will fix those.
@@ -135,16 +96,24 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
             // This base game animId has back animstates, but isn't actually checked in UpdateSprite so it's in practice
             // disabled. We should honor the base game, but let buds change it.
             if (animIdLeaf.NamedId == nameof(MainManager.AnimIDs.MadeleineButler))
-                animIdLeaf.RenderingScheme.ForceDisableBackAnimstateVariants = true;
+                animIdLeaf.AnimationRenderingScheme.ForceDisableBackAnimstateVariants = true;
 
-            if (animIdLeaf.RenderingScheme is AnimIdStaticSpriteRendering)
+            // These have very special logic that deviates too much from the regular controller / model prefab mapping we
+            // use so we leave both to null which is still accurate.
+            if (animIdLeaf.NamedId is nameof(MainManager.AnimIDs.KeyR)
+                or nameof(MainManager.AnimIDs.KeyL)
+                or nameof(MainManager.AnimIDs.Tablet))
+            {
+                animIdLeaf.AnimationRenderingScheme.DefaultAnimatorController = null;
+                animIdLeaf.AnimationRenderingScheme.ModelPrefabLoader = null;
                 continue;
+            }
 
             switch (animIdLeaf)
             {
                 case { OriginalObject: false, OriginalIsModel: false }:
-                    animIdLeaf.RenderingScheme.DefaultAnimatorController = controller;
-                    animIdLeaf.RenderingScheme.ModelPrefabLoader = null;
+                    animIdLeaf.AnimationRenderingScheme.DefaultAnimatorController = controller;
+                    animIdLeaf.AnimationRenderingScheme.ModelPrefabLoader = null;
                     break;
                 case { OriginalObject: false, OriginalIsModel: true }:
                     if (modelPrefabLoader is null || controller is null)
@@ -153,12 +122,12 @@ internal sealed class AnimIdsCollector : IBaseGameCollector
                             "An ismodel animId had its controller or model null which is not expected.");
                     }
 
-                    animIdLeaf.RenderingScheme.DefaultAnimatorController = controller;
-                    animIdLeaf.RenderingScheme.ModelPrefabLoader = modelPrefabLoader;
+                    animIdLeaf.AnimationRenderingScheme.DefaultAnimatorController = controller;
+                    animIdLeaf.AnimationRenderingScheme.ModelPrefabLoader = modelPrefabLoader;
                     break;
                 case { OriginalObject: true, OriginalIsModel: false }:
-                    animIdLeaf.RenderingScheme.DefaultAnimatorController = null;
-                    animIdLeaf.RenderingScheme.ModelPrefabLoader = modelPrefabLoader;
+                    animIdLeaf.AnimationRenderingScheme.DefaultAnimatorController = null;
+                    animIdLeaf.AnimationRenderingScheme.ModelPrefabLoader = modelPrefabLoader;
                     break;
                 case { OriginalObject: true, OriginalIsModel: true }:
                     ThrowHelper.ThrowNotSupportedException("An animId was both ismodel and object which is invalid.");

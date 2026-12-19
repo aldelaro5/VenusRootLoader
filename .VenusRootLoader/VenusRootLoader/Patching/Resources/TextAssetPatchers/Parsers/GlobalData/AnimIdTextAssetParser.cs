@@ -22,9 +22,9 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
     {
         StringBuilder sb = new();
 
-        sb.Append(leaf.ShadowSize);
+        sb.Append(leaf.AnimationRenderingScheme.ShadowSize);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.RenderingScheme.StartingScale);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.StartingScale);
         sb.Append(',');
         sb.Append(leaf.BleepPitch);
         sb.Append(',');
@@ -38,13 +38,13 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         // need to expose a very confusingly defined field (and buds can control this through the prefab anyway).
         AppendVector3ToStringBuilder(sb, Vector3.one);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.RenderingScheme.ModelPrefabLocalPosition);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.ModelPrefabLocalPosition);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.RenderingScheme.FreezeSize);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.FreezeSize);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.RenderingScheme.FreezeOffset);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.FreezeOffset);
         sb.Append(',');
-        AppendVector3ToStringBuilder(sb, leaf.RenderingScheme.EmoticonOffset);
+        AppendVector3ToStringBuilder(sb, leaf.AnimationRenderingScheme.EmoticonOffset);
         sb.Append(',');
 
         IEnumerable<string> preloadResourcesStrings = leaf.PreloadResources
@@ -52,18 +52,18 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(string.Join("?", preloadResourcesStrings));
 
         sb.Append(',');
-        sb.Append(leaf.ShakeOnDrop);
+        sb.Append(leaf.AnimationRenderingScheme.ShakeOnDrop);
         sb.Append(',');
         sb.Append(AnimIdHasDiggingAnimstates(leaf));
         sb.Append(',');
-        sb.Append(leaf.RenderingScheme.ChangeAnimstateToJumpOrFallWhenJumping);
+        sb.Append(leaf.AnimationRenderingScheme.ChangeAnimstateToJumpOrFallWhenJumping);
         sb.Append(',');
-        sb.Append(!leaf.FallsOnDrop);
+        sb.Append(!leaf.AnimationRenderingScheme.FallsOnDrop);
         sb.Append(',');
-        sb.Append(!leaf.HasShadow);
+        sb.Append(!leaf.AnimationRenderingScheme.HasShadow);
         sb.Append(',');
         sb.Append(
-            leaf.JumpsWhileMovingOnGround
+            leaf.AnimationRenderingScheme.JumpsWhileMovingOnGround
                 ? (int)EntityControl.WalkType.Jump
                 : (int)EntityControl.WalkType.Normal);
         sb.Append(',');
@@ -71,20 +71,20 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(leaf.UnusedBaseWalkAnimState);
         sb.Append(',');
-        sb.Append(leaf.MinimumHeight);
+        sb.Append(leaf.AnimationRenderingScheme.MinimumHeight);
         sb.Append(',');
         sb.Append(leaf.UnusedStartingHeight);
         sb.Append(',');
         // Normally, it goes startbobspd then startbobfreq, but their semantics are backward.
-        sb.Append(leaf.StartingBobRange);
+        sb.Append(leaf.AnimationRenderingScheme.StartingBobRange);
         sb.Append(',');
-        sb.Append(leaf.StartingBobSpeed);
+        sb.Append(leaf.AnimationRenderingScheme.StartingBobSpeed);
         sb.Append(',');
-        sb.Append(leaf.RenderingScheme.HasIceAnimstateVariants);
+        sb.Append(leaf.AnimationRenderingScheme.HasIceAnimstateVariants);
         sb.Append(',');
-        sb.Append(!leaf.RenderingScheme.ChangeAnimstateWhileAirborne);
+        sb.Append(!leaf.AnimationRenderingScheme.ChangeAnimstateWhileAirborne);
         sb.Append(',');
-        sb.Append(leaf.KeepShadowsUpdatedWhenInvisible);
+        sb.Append(leaf.AnimationRenderingScheme.KeepShadowsUpdatedWhenInvisible);
         sb.Append(',');
         sb.Append(leaf.Object);
 
@@ -93,7 +93,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
 
     private static bool AnimIdHasDiggingAnimstates(AnimIdLeaf leaf)
     {
-        AnimstateCollection? animstates = leaf.RenderingScheme.DefaultAnimatorController?.Animstates;
+        AnimstateCollection? animstates = leaf.AnimationRenderingScheme.DefaultAnimatorController?.Animstates;
         if (animstates is null)
             return false;
         if (animstates.ContainsKeyAnyVariant(MainManager.Animations.Dig))
@@ -117,17 +117,19 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
     public void FromTextAssetSerializedString(string subPath, string text, AnimIdLeaf leaf)
     {
         string[] fields = text.Split(StringUtils.CommaSplitDelimiter);
+        // The controller and model prefab will be filled by the collector later.
+        leaf.AnimationRenderingScheme = new(null, null);
 
-        leaf.ShadowSize = float.Parse(fields[0], CultureInfo.InvariantCulture);
-        leaf.RenderingScheme.StartingScale = ParseVector3(fields[1], fields[2], fields[3]);
+        leaf.AnimationRenderingScheme.ShadowSize = float.Parse(fields[0], CultureInfo.InvariantCulture);
+        leaf.AnimationRenderingScheme.StartingScale = ParseVector3(fields[1], fields[2], fields[3]);
         leaf.BleepPitch = float.Parse(fields[4], CultureInfo.InvariantCulture);
         leaf.Bleep = new(_bleepsRegistry.GetByGameId(int.Parse(fields[5], CultureInfo.InvariantCulture)));
         leaf.OriginalIsModel = bool.Parse(fields[6]);
         // We skip 7, 8 and 9 because that's the Vector3 for modelscale, see the comment above on the serialize side to learn more.
-        leaf.RenderingScheme.ModelPrefabLocalPosition = ParseVector3(fields[10], fields[11], fields[12]);
-        leaf.RenderingScheme.FreezeSize = ParseVector3(fields[13], fields[14], fields[15]);
-        leaf.RenderingScheme.FreezeOffset = ParseVector3(fields[16], fields[17], fields[18]);
-        leaf.RenderingScheme.EmoticonOffset = ParseVector3(fields[19], fields[20], fields[21]);
+        leaf.AnimationRenderingScheme.ModelPrefabLocalPosition = ParseVector3(fields[10], fields[11], fields[12]);
+        leaf.AnimationRenderingScheme.FreezeSize = ParseVector3(fields[13], fields[14], fields[15]);
+        leaf.AnimationRenderingScheme.FreezeOffset = ParseVector3(fields[16], fields[17], fields[18]);
+        leaf.AnimationRenderingScheme.EmoticonOffset = ParseVector3(fields[19], fields[20], fields[21]);
 
         leaf.PreloadResources.Clear();
         string[] preloadResources = fields[22].Split(StringUtils.QuestionMarkSplitDelimiter);
@@ -152,23 +154,23 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
             leaf.PreloadResources.Add(resourcePreload);
         }
 
-        leaf.ShakeOnDrop = bool.Parse(fields[23]);
+        leaf.AnimationRenderingScheme.ShakeOnDrop = bool.Parse(fields[23]);
         // We skip 24 because this is diganim which we dynamically compute, but don't need to read.
-        leaf.RenderingScheme.ChangeAnimstateToJumpOrFallWhenJumping = bool.Parse(fields[25]);
-        leaf.FallsOnDrop = !bool.Parse(fields[26]);
-        leaf.HasShadow = !bool.Parse(fields[27]);
+        leaf.AnimationRenderingScheme.ChangeAnimstateToJumpOrFallWhenJumping = bool.Parse(fields[25]);
+        leaf.AnimationRenderingScheme.FallsOnDrop = !bool.Parse(fields[26]);
+        leaf.AnimationRenderingScheme.HasShadow = !bool.Parse(fields[27]);
         EntityControl.WalkType walkType = (EntityControl.WalkType)int.Parse(fields[28], CultureInfo.InvariantCulture);
-        leaf.JumpsWhileMovingOnGround = walkType == EntityControl.WalkType.Jump;
+        leaf.AnimationRenderingScheme.JumpsWhileMovingOnGround = walkType == EntityControl.WalkType.Jump;
         leaf.UnusedBaseIdleAnimState = int.Parse(fields[29], CultureInfo.InvariantCulture);
         leaf.UnusedBaseWalkAnimState = int.Parse(fields[30], CultureInfo.InvariantCulture);
-        leaf.MinimumHeight = float.Parse(fields[31], CultureInfo.InvariantCulture);
+        leaf.AnimationRenderingScheme.MinimumHeight = float.Parse(fields[31], CultureInfo.InvariantCulture);
         leaf.UnusedStartingHeight = float.Parse(fields[32], CultureInfo.InvariantCulture);
         // Normally, it goes startbobspd then startbobfreq, but their semantics are backward.
-        leaf.StartingBobRange = float.Parse(fields[33], CultureInfo.InvariantCulture);
-        leaf.StartingBobSpeed = float.Parse(fields[34], CultureInfo.InvariantCulture);
-        leaf.RenderingScheme.HasIceAnimstateVariants = bool.Parse(fields[35]);
-        leaf.RenderingScheme.ChangeAnimstateWhileAirborne = !bool.Parse(fields[36]);
-        leaf.KeepShadowsUpdatedWhenInvisible = bool.Parse(fields[37]);
+        leaf.AnimationRenderingScheme.StartingBobRange = float.Parse(fields[33], CultureInfo.InvariantCulture);
+        leaf.AnimationRenderingScheme.StartingBobSpeed = float.Parse(fields[34], CultureInfo.InvariantCulture);
+        leaf.AnimationRenderingScheme.HasIceAnimstateVariants = bool.Parse(fields[35]);
+        leaf.AnimationRenderingScheme.ChangeAnimstateWhileAirborne = !bool.Parse(fields[36]);
+        leaf.AnimationRenderingScheme.KeepShadowsUpdatedWhenInvisible = bool.Parse(fields[37]);
         leaf.OriginalObject = bool.Parse(fields[38]);
     }
 

@@ -4,7 +4,6 @@ using MonoMod.Cil;
 using System.Reflection;
 using UnityEngine;
 using VenusRootLoader.Api.Leaves;
-using VenusRootLoader.Api.Leaves.AnimIdRendering;
 using VenusRootLoader.Api.Unity.AnimatorController;
 using VenusRootLoader.BaseGameCollector;
 using VenusRootLoader.Extensions;
@@ -13,6 +12,7 @@ using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 
+// TODO: Fix the follow without shadow bug.
 // TODO: Should we do something about the animid = -1 in CheckSpecialID, object logic to support rooted Animator?
 
 /// <summary>
@@ -22,7 +22,6 @@ namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 /// <list type="bullet">
 /// <item><see cref="EntityControl.CheckSpecialID"/>: Does multiple changes:
 /// <list type="bullet">
-/// <item>Change the artifacts animIds handling to add support for <see cref="AnimIdStaticSpriteRendering"/>.</item>
 /// <item>Change the <see cref="EntityControl.CreateShadow"/> call so it does it if <see cref="EntityControl.hasshadow"/>
 /// is true instead of <see cref="EntityControl.overrideshadow"/> since this isn't the purpose of this field and calling
 /// it slightly earlier has no negative consequences.</item>
@@ -99,34 +98,8 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         ConstructorInfo vector3Constructor =
             typeof(Vector3).GetConstructor([typeof(float), typeof(float), typeof(float)])!;
 
-        // Add support for AnimIdStaticSpriteRendering. This is the artifacts animId switch.
-        cursor.GotoNext(x => x.MatchSwitch(out _));
-        int indexSwitch = cursor.Index;
-        cursor.Index--;
-        cursor.GotoPrev(x => x.MatchBranch(out _));
-        cursor.Current.OpCode = OpCodes.Brfalse;
-        cursor.Index--;
-        while (!cursor.Current.MatchLdloc(out _))
-        {
-            cursor.Set(OpCodes.Nop);
-            cursor.Index--;
-        }
-
-        cursor.Index++;
-        cursor.SetToStaticDelegateCallAndAdvance(IsAnimIdStaticSpriteRendering);
-
-        cursor.Index = indexSwitch;
-        while (!cursor.Current.MatchLdloc(out _))
-        {
-            cursor.Set(OpCodes.Nop);
-            cursor.Index--;
-        }
-
-        cursor.Index++;
-        cursor.SetAndAdvance(OpCodes.Ldarg_0);
-        cursor.SetToStaticDelegateCallAndAdvance(SetSpriteForStaticSpriteRendering);
-
         // Change the CreateShadow call so it does it if hasshadow is true instead of overrideshadow.
+        cursor.GotoNext(x => x.MatchStfld<EntityControl>(nameof(EntityControl.originalid)));
         cursor.GotoNext(x => x.MatchLdfld<EntityControl>(nameof(EntityControl.overrideshadow)));
         cursor.SetToStaticDelegateCallAndAdvance(ShouldCreateShadow);
 
@@ -177,22 +150,7 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         cursor.EmitDelegate(CallSetAnimatorForModelAnimId);
     }
 
-    private static bool IsAnimIdStaticSpriteRendering(MainManager.AnimIDs animId)
-    {
-        if (!_instance._animIdsRegistry.TryGetByEffectiveId(animId.ToString(), out AnimIdLeaf? animIdLeaf))
-            return false;
-        return animIdLeaf.RenderingScheme is AnimIdStaticSpriteRendering;
-    }
-
     private static bool ShouldCreateShadow(EntityControl entity) => entity.shadow == null && entity.hasshadow;
-
-    private static void SetSpriteForStaticSpriteRendering(MainManager.AnimIDs animId, EntityControl entity)
-    {
-        if (!_instance._animIdsRegistry.TryGetByEffectiveId(animId.ToString(), out AnimIdLeaf? animIdLeaf))
-            return;
-        AnimIdStaticSpriteRendering staticSpriteRendering = (AnimIdStaticSpriteRendering)animIdLeaf.RenderingScheme;
-        entity.sprite.sprite = staticSpriteRendering.StartingSpriteLoader.LoadAsset();
-    }
 
     private static void CallSetAnimatorForModelAnimId(EntityControl entity)
     {
@@ -241,9 +199,9 @@ internal sealed class AnimIdTopLevelPatcher : ITopLevelPatcher
         if (entity.animid < 0)
             return false;
         AnimIdLeaf animIdLeaf = _instance._animIdsRegistry.GetByGameId(entity.animid);
-        if (animIdLeaf.RenderingScheme.ForceDisableBackAnimstateVariants)
+        if (animIdLeaf.AnimationRenderingScheme.ForceDisableBackAnimstateVariants)
             return false;
-        AnimstateCollection? animstates = animIdLeaf.RenderingScheme.DefaultAnimatorController?.Animstates;
+        AnimstateCollection? animstates = animIdLeaf.AnimationRenderingScheme.DefaultAnimatorController?.Animstates;
         if (animstates is null)
             return false;
 

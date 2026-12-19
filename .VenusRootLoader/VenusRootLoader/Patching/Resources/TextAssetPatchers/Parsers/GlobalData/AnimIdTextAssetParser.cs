@@ -62,7 +62,10 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         sb.Append(',');
         sb.Append(!leaf.HasShadow);
         sb.Append(',');
-        sb.Append((int)leaf.WalkType);
+        sb.Append(
+            leaf.JumpsWhileMovingOnGround
+                ? (int)EntityControl.WalkType.Jump
+                : (int)EntityControl.WalkType.Normal);
         sb.Append(',');
         sb.Append(leaf.UnusedBaseIdleAnimState);
         sb.Append(',');
@@ -154,7 +157,8 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.ChangeAnimstateToJumpOrFallWhenJumping = bool.Parse(fields[25]);
         leaf.FallsOnDrop = !bool.Parse(fields[26]);
         leaf.HasShadow = !bool.Parse(fields[27]);
-        leaf.WalkType = (EntityControl.WalkType)int.Parse(fields[28], CultureInfo.InvariantCulture);
+        EntityControl.WalkType walkType = (EntityControl.WalkType)int.Parse(fields[28], CultureInfo.InvariantCulture);
+        leaf.JumpsWhileMovingOnGround = walkType == EntityControl.WalkType.Jump;
         leaf.UnusedBaseIdleAnimState = int.Parse(fields[29], CultureInfo.InvariantCulture);
         leaf.UnusedBaseWalkAnimState = int.Parse(fields[30], CultureInfo.InvariantCulture);
         leaf.MinimumHeight = float.Parse(fields[31], CultureInfo.InvariantCulture);

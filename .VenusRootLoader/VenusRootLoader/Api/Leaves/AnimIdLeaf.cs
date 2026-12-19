@@ -37,7 +37,7 @@ public sealed class AnimIdLeaf : Leaf
     public bool ChangeAnimstateToJumpOrFallWhenJumping { get; set; }
     public bool FallsOnDrop { get; set; } = true;
     public bool HasShadow { get; set; } = true;
-    public EntityControl.WalkType WalkType { get; set; }
+    public bool JumpsWhileMovingOnGround { get; set; }
     internal int UnusedBaseIdleAnimState { get; set; }
     internal int UnusedBaseWalkAnimState { get; set; }
     public float MinimumHeight { get; set; }

@@ -28,6 +28,35 @@ public sealed class AnimatorState
     }
 
     /// <summary>
+    /// Deeply clone this animator state.
+    /// </summary>
+    /// <returns>A new instance of animator state deeply cloned from this one.</returns>
+    public AnimatorState Clone()
+    {
+        AnimatorState state = new(Clip);
+        state.WriteDefaultValues = WriteDefaultValues;
+        foreach (AnimatorTransition transition in Transitions)
+        {
+            AnimatorTransition transitionClone = new(transition.DestinationState);
+            transitionClone.ExitTime = transition.ExitTime;
+            transitionClone.TransitionDuration = transition.TransitionDuration;
+            transitionClone.TransitionOffset = transition.TransitionOffset;
+            foreach (AnimatorCondition condition in transition.Conditions)
+            {
+                AnimatorCondition cloneCondition = new(
+                    condition.Parameter,
+                    condition.Mode,
+                    condition.FloatValueThreshold);
+                transitionClone.Conditions.Add(cloneCondition);
+            }
+
+            state.Transitions.Add(transitionClone);
+        }
+
+        return state;
+    }
+
+    /// <summary>
     /// The transitions defined in this state which can lead to other states being played on the same controller.
     /// </summary>
     public List<AnimatorTransition> Transitions { get; } = [];

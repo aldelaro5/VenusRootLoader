@@ -74,7 +74,8 @@ public enum AnimstateVariant
 /// </summary>
 public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
 {
-    private Dictionary<string, AnimatorState> Animstates { get; } = [];
+    private readonly HashSet<AnimatorState> _allStatesInCollections = [];
+    private readonly Dictionary<string, AnimatorState> _animstates = [];
 
     private static readonly string[] StandardAnimationsNames = Enum.GetNames(typeof(MainManager.Animations));
     private static readonly int StandardAnimationsCount = StandardAnimationsNames.Length;
@@ -108,14 +109,14 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
         }
     }
 
-    public int Count => Animstates.Count;
+    public int Count => _animstates.Count;
     public bool IsReadOnly => false;
-    public ICollection<string> Keys => Animstates.Keys;
-    public ICollection<AnimatorState> Values => Animstates.Values;
+    public ICollection<string> Keys => _animstates.Keys;
+    public ICollection<AnimatorState> Values => _animstates.Values;
 
     public AnimatorState this[string key]
     {
-        get => Animstates[key];
+        get => _animstates[key];
         set => SetOrAddWithStringKey(key, value, false);
     }
 
@@ -127,7 +128,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     /// <returns>The matching animstate (variant less version)</returns>
     public AnimatorState this[int key]
     {
-        get => Animstates[key.ToString()];
+        get => _animstates[key.ToString()];
         set => SetOrAddWithIntKey(key, value, AnimstateVariant.None, false);
     }
 
@@ -143,7 +144,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
         get
         {
             string keyName = AppendVariantString(key.ToString(), variant);
-            return Animstates[keyName];
+            return _animstates[keyName];
         }
         set => SetOrAddWithIntKey(key, value, variant, false);
     }
@@ -155,7 +156,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     /// <returns>The matching animstate (variant less version)</returns>
     public AnimatorState this[MainManager.Animations key]
     {
-        get => Animstates[StandardAnimationsNames[(int)key]];
+        get => _animstates[StandardAnimationsNames[(int)key]];
         set => SetOrAddWithAnimationsKey(key, value, AnimstateVariant.None, false);
     }
 
@@ -170,24 +171,24 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
         get
         {
             string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
-            return Animstates[keyName];
+            return _animstates[keyName];
         }
         set => SetOrAddWithAnimationsKey(key, value, variant, false);
     }
 
-    public IEnumerator<KeyValuePair<string, AnimatorState>> GetEnumerator() => Animstates.GetEnumerator();
+    public IEnumerator<KeyValuePair<string, AnimatorState>> GetEnumerator() => _animstates.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public bool Contains(KeyValuePair<string, AnimatorState> item) => Animstates.Contains(item);
+    public bool Contains(KeyValuePair<string, AnimatorState> item) => _animstates.Contains(item);
 
-    public bool ContainsKey(string key) => Animstates.ContainsKey(key);
+    public bool ContainsKey(string key) => _animstates.ContainsKey(key);
 
     /// <summary>
     /// Determines whether the collection contains a specified state number with a variant of <see cref="AnimstateVariant.None"/>.
     /// </summary>
     /// <param name="key">The state number to locate its variant less version.</param>
     /// <returns>True if the collection contains the state number (variant less version); otherwise, false.</returns>
-    public bool ContainsKey(int key) => Animstates.ContainsKey(key.ToString());
+    public bool ContainsKey(int key) => _animstates.ContainsKey(key.ToString());
 
     /// <summary>
     /// Determines whether the collection contains a specified state number with any <see cref="AnimstateVariant"/>.
@@ -197,8 +198,8 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool ContainsKeyAnyVariant(int key)
     {
         string keyName = key.ToString();
-        return Animstates.ContainsKey(keyName) ||
-               VariantToSuffix.Values.Any(suffix => Animstates.ContainsKey(keyName + suffix));
+        return _animstates.ContainsKey(keyName) ||
+               VariantToSuffix.Values.Any(suffix => _animstates.ContainsKey(keyName + suffix));
     }
 
     /// <summary>
@@ -210,7 +211,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool ContainsKey(int key, AnimstateVariant variant)
     {
         string keyName = AppendVariantString(key.ToString(), variant);
-        return Animstates.ContainsKey(keyName);
+        return _animstates.ContainsKey(keyName);
     }
 
     /// <summary>
@@ -219,7 +220,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     /// <param name="key">The standard animation to locate its variant less version.</param>
     /// <returns>True if the collection contains the standard animation (variant less version); otherwise, false.</returns>
     public bool ContainsKey(MainManager.Animations key) =>
-        Animstates.ContainsKey(StandardAnimationsNames[(int)key]);
+        _animstates.ContainsKey(StandardAnimationsNames[(int)key]);
 
     /// <summary>
     /// Determines whether the collection contains a specified standard animation with any <see cref="AnimstateVariant"/>.
@@ -229,8 +230,8 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool ContainsKeyAnyVariant(MainManager.Animations key)
     {
         string keyName = StandardAnimationsNames[(int)key];
-        return Animstates.ContainsKey(keyName) ||
-               VariantToSuffix.Values.Any(suffix => Animstates.ContainsKey(keyName + suffix));
+        return _animstates.ContainsKey(keyName) ||
+               VariantToSuffix.Values.Any(suffix => _animstates.ContainsKey(keyName + suffix));
     }
 
     /// <summary>
@@ -242,11 +243,11 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool ContainsKey(MainManager.Animations key, AnimstateVariant variant)
     {
         string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
-        return Animstates.ContainsKey(keyName);
+        return _animstates.ContainsKey(keyName);
     }
 
     public bool TryGetValue(string key, [UnscopedRef] out AnimatorState value) =>
-        Animstates.TryGetValue(key, out value);
+        _animstates.TryGetValue(key, out value);
 
     /// <summary>
     /// Gets the value associated with the specified state number with a variant of <see cref="AnimstateVariant.None"/>.
@@ -256,7 +257,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     /// if the state number (variant less version) is found; otherwise, null. This parameter is passed uninitialized.</param>
     /// <returns>True if the collection contains the state number (variant less version); otherwise, false.</returns>
     public bool TryGetValue(int key, [UnscopedRef] out AnimatorState value) =>
-        Animstates.TryGetValue(key.ToString(), out value);
+        _animstates.TryGetValue(key.ToString(), out value);
 
     /// <summary>
     /// Gets the value associated with the specified state number and variant.
@@ -269,7 +270,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool TryGetValue(int key, AnimstateVariant variant, [UnscopedRef] out AnimatorState value)
     {
         string keyName = AppendVariantString(key.ToString(), variant);
-        return Animstates.TryGetValue(keyName, out value);
+        return _animstates.TryGetValue(keyName, out value);
     }
 
     /// <summary>
@@ -280,7 +281,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     /// if the standard animation (variant less version) is found; otherwise, null. This parameter is passed uninitialized.</param>
     /// <returns>True if the collection contains the standard animation (variant less version); otherwise, false.</returns>
     public bool TryGetValue(MainManager.Animations key, [UnscopedRef] out AnimatorState value) =>
-        Animstates.TryGetValue(StandardAnimationsNames[(int)key], out value);
+        _animstates.TryGetValue(StandardAnimationsNames[(int)key], out value);
 
     /// <summary>
     /// Gets the value associated with the specified standard animation and variant.
@@ -293,20 +294,28 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool TryGetValue(MainManager.Animations key, AnimstateVariant variant, [UnscopedRef] out AnimatorState value)
     {
         string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
-        return Animstates.TryGetValue(keyName, out value);
+        return _animstates.TryGetValue(keyName, out value);
     }
 
     public void CopyTo(KeyValuePair<string, AnimatorState>[] array, int arrayIndex)
     {
         int index = arrayIndex;
-        foreach (KeyValuePair<string, AnimatorState> animatorState in Animstates)
+        foreach (KeyValuePair<string, AnimatorState> animatorState in _animstates)
         {
             array[index] = animatorState;
             index++;
         }
     }
 
-    public void Add(KeyValuePair<string, AnimatorState> item) => Animstates.Add(item.Key, item.Value);
+    public void Add(KeyValuePair<string, AnimatorState> item)
+    {
+        AnimatorState state = item.Value;
+        if (_allStatesInCollections.Contains(item.Value))
+            state = item.Value.Clone();
+
+        _animstates.Add(item.Key, state);
+        _allStatesInCollections.Add(state);
+    }
 
     public void Add(string key, AnimatorState value) => SetOrAddWithStringKey(key, value, true);
 
@@ -349,8 +358,8 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public void Add(MainManager.Animations key, AnimstateVariant variant, AnimatorState value) =>
         SetOrAddWithAnimationsKey(key, value, variant, true);
 
-    public bool Remove(KeyValuePair<string, AnimatorState> item) => Animstates.Remove(item.Key);
-    public bool Remove(string key) => Animstates.Remove(key);
+    public bool Remove(KeyValuePair<string, AnimatorState> item) => RemoveWithStringKey(item.Key);
+    public bool Remove(string key) => RemoveWithStringKey(key);
 
     /// <summary>
     /// Removes the animstate with the specified state number and a variant of <see cref="AnimstateVariant.None"/>.
@@ -358,7 +367,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     /// <param name="key">The state number (variant less version) of the animstate to remove.</param>
     /// <returns>true if the animstate is successfully removed; otherwise, false. This method also returns false if the
     /// state number (variant less version) was not found in this collection.</returns>
-    public bool Remove(int key) => Animstates.Remove(key.ToString());
+    public bool Remove(int key) => RemoveWithStringKey(key.ToString());
 
     /// <summary>
     /// Removes the animstate with the specified state number and variant.
@@ -370,7 +379,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool Remove(int key, AnimstateVariant variant)
     {
         string keyName = AppendVariantString(key.ToString(), variant);
-        return Animstates.Remove(keyName);
+        return RemoveWithStringKey(keyName);
     }
 
     /// <summary>
@@ -379,7 +388,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     /// <param name="key">The standard animation (variant less version) of the animstate to remove.</param>
     /// <returns>true if the animstate is successfully removed; otherwise, false. This method also returns false if the
     /// standard animation (variant less version) was not found in this collection.</returns>
-    public bool Remove(MainManager.Animations key) => Animstates.Remove(StandardAnimationsNames[(int)key]);
+    public bool Remove(MainManager.Animations key) => RemoveWithStringKey(StandardAnimationsNames[(int)key]);
 
     /// <summary>
     /// Removes the animstate with the specified standard animation and variant.
@@ -391,17 +400,39 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     public bool Remove(MainManager.Animations key, AnimstateVariant variant)
     {
         string keyName = AppendVariantString(StandardAnimationsNames[(int)key], variant);
-        return Animstates.Remove(keyName);
+        return RemoveWithStringKey(keyName);
     }
 
-    public void Clear() => Animstates.Clear();
+    public void Clear()
+    {
+        _allStatesInCollections.Clear();
+        _animstates.Clear();
+    }
+
+    private bool RemoveWithStringKey(string key)
+    {
+        if (_animstates.TryGetValue(key, out AnimatorState existingState))
+            _allStatesInCollections.Remove(existingState);
+        return _animstates.Remove(key);
+    }
 
     private void SetOrAddWithStringKey(string key, AnimatorState value, bool add)
     {
+        AnimatorState existingState = null!;
+        bool isEdit = !add && _animstates.TryGetValue(key, out existingState);
+        if (isEdit)
+            _allStatesInCollections.Remove(existingState);
+
+        AnimatorState state = value;
+        if (_allStatesInCollections.Contains(value))
+            state = value.Clone();
+
         if (add)
-            Animstates.Add(key, value);
+            _animstates.Add(key, state);
         else
-            Animstates[key] = value;
+            _animstates[key] = state;
+
+        _allStatesInCollections.Add(state);
     }
 
     private void SetOrAddWithIntKey(int key, AnimatorState value, AnimstateVariant variant, bool add)
@@ -415,10 +446,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
             string keyName = key.ToString();
             EnsureValidAnimstateName(keyName);
             keyName = AppendVariantString(keyName, variant);
-            if (add)
-                Animstates.Add(keyName, value);
-            else
-                Animstates[keyName] = value;
+            SetOrAddWithStringKey(keyName, value, add);
         }
     }
 
@@ -430,10 +458,7 @@ public sealed class AnimstateCollection : IDictionary<string, AnimatorState>
     {
         string keyName = StandardAnimationsNames[(int)key];
         keyName = AppendVariantString(keyName, variant);
-        if (add)
-            Animstates.Add(keyName, value);
-        else
-            Animstates[keyName] = value;
+        SetOrAddWithStringKey(keyName, value, add);
     }
 
     private static string AppendVariantString(string keyName, AnimstateVariant variant)

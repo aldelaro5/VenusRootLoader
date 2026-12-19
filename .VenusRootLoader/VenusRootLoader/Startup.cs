@@ -336,6 +336,7 @@ internal static class Startup
         services.AddSingleton<ITopLevelPatcher, ResourcesTopLevelPatcher>();
         services.AddSingleton<ITopLevelPatcher, GlobalFlagsCapsTopLevelPatcher>();
         services.AddSingleton<ITopLevelPatcher, AnimIdTopLevelPatcher>();
+        services.AddSingleton<ITopLevelPatcher, EntityFollowWithoutShadowTopLevelPatcher>();
         services.AddSingleton<ITopLevelPatcher, ListTypesTopLevelPatcher>();
         services.AddSingleton<ITopLevelPatcher, CrystalBerriesAmountTopLevelPatcher>();
         services.AddSingleton<ITopLevelPatcher, ItemUsagesTopLevelPatcher>();

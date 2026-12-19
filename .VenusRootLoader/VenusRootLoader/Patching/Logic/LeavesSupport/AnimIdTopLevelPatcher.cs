@@ -12,7 +12,6 @@ using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Patching.Logic.LeavesSupport;
 
-// TODO: Fix the follow without shadow bug.
 // TODO: Should we do something about the animid = -1 in CheckSpecialID, object logic to support rooted Animator?
 
 /// <summary>

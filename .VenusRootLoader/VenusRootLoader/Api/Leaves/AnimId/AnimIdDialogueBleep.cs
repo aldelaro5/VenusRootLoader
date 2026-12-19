@@ -15,4 +15,6 @@ public sealed class AnimIdDialogueBleep
         Sound = sound;
         Pitch = pitch;
     }
+
+    public AnimIdDialogueBleep Clone() => new(Sound, Pitch);
 }

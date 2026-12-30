@@ -121,7 +121,7 @@ public partial class Venus
         foreach (Branch music in scriptableObject.MusicsAvailable)
         {
             string musicId = GetEffectiveIdFromScriptableObjectBranch(music, BudId);
-            Branch<MusicLeaf>? musicBranch = musicId != nameof(Musics.Silence)
+            Branch<MusicLeaf>? musicBranch = musicId != nameof(VenusRootLoader.Unity.Runtime.Enums.Musics.Silence)
                 ? RegistryResolver.Resolve<MusicLeaf>().GetByEffectiveId(musicId)
                 : (Branch<MusicLeaf>?)null;
             mapLeaf.AddMusicToMap(musicBranch);

@@ -9,6 +9,36 @@ using VenusRootLoader.Registry;
 
 namespace VenusRootLoader.Api;
 
+public static partial class MapDialogues
+{
+    public static MapDialogueLeaf Get(string creatorId, string namedId, MapLeaf map) =>
+        map.DialoguesRegistry.Get(creatorId, namedId);
+
+    public static bool TryGet(string creatorId, string namedId, MapLeaf map, out MapDialogueLeaf? mapDialogue) =>
+        map.DialoguesRegistry.TryGet(creatorId, namedId, out mapDialogue);
+
+    public static MapDialogueLeaf GetFromBaseGame(string namedId, MapLeaf map) =>
+        map.DialoguesRegistry.Get(Constants.BaseGameCreatorId, namedId);
+
+    public static IReadOnlyCollection<MapDialogueLeaf> GetAll(MapLeaf map) =>
+        map.DialoguesRegistry.GetAll();
+}
+
+public static partial class MapEntities
+{
+    public static MapEntityLeaf Get(string creatorId, string namedId, MapLeaf map) =>
+        map.EntitiesRegistry.Get(creatorId, namedId);
+
+    public static bool TryGet(string creatorId, string namedId, MapLeaf map, out MapEntityLeaf? mapEntityLeaf) =>
+        map.EntitiesRegistry.TryGet(creatorId, namedId, out mapEntityLeaf);
+
+    public static MapEntityLeaf GetFromBaseGame(string namedId, MapLeaf map) =>
+        map.EntitiesRegistry.Get(Constants.BaseGameCreatorId, namedId);
+
+    public static IReadOnlyCollection<MapEntityLeaf> GetAll(MapLeaf map) =>
+        map.EntitiesRegistry.GetAll();
+}
+
 public partial class Venus
 {
     // These registry methods are too specialized to be source generated
@@ -77,28 +107,4 @@ public partial class Venus
         mapDialogueLeaf.Map = map;
         return mapDialogueLeaf;
     }
-
-    public MapDialogueLeaf GetMapDialogue(string creatorId, string namedId, MapLeaf map) =>
-        map.DialoguesRegistry.Get(creatorId, namedId);
-
-    public bool TryGetMapDialogue(string creatorId, string namedId, MapLeaf map, out MapDialogueLeaf? mapDialogue) =>
-        map.DialoguesRegistry.TryGet(creatorId, namedId, out mapDialogue);
-
-    public MapDialogueLeaf GetMapDialogueFromBaseGame(string namedId, MapLeaf map) =>
-        map.DialoguesRegistry.Get(Constants.BaseGameCreatorId, namedId);
-
-    public IReadOnlyCollection<MapDialogueLeaf> GetAllMapDialogues(MapLeaf map) =>
-        map.DialoguesRegistry.GetAll();
-
-    public MapEntityLeaf GetMapEntity(string creatorId, string namedId, MapLeaf map) =>
-        map.EntitiesRegistry.Get(creatorId, namedId);
-
-    public bool TryGetMapEntity(string creatorId, string namedId, MapLeaf map, out MapEntityLeaf? mapEntityLeaf) =>
-        map.EntitiesRegistry.TryGet(creatorId, namedId, out mapEntityLeaf);
-
-    public MapEntityLeaf GetMapEntityFromBaseGame(string namedId, MapLeaf map) =>
-        map.EntitiesRegistry.Get(Constants.BaseGameCreatorId, namedId);
-
-    public IReadOnlyCollection<MapEntityLeaf> GetAllMapEntities(MapLeaf map) =>
-        map.EntitiesRegistry.GetAll();
 }

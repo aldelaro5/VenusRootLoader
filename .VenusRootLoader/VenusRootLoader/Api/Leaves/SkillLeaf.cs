@@ -3,8 +3,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-// TODO: Need linking with RankBonus leaves
-[ExposeFromVenus(typeof(MainManager.Skills))]
+[ExposeFromVenus(typeof(MainManager.Skills), orderAfter: typeof(MainManager.Skills))]
 public sealed class SkillLeaf : Leaf
 {
     internal enum BoolCasing

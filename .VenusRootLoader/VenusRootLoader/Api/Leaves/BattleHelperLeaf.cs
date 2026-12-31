@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(leafKeyType: typeof(AnimIdLeaf))]
+[ExposeFromVenus(typeof(MainManager.AnimIDs), leafKeyType: typeof(AnimIdLeaf))]
 public sealed class BattleHelperLeaf : Leaf
 {
     public delegate bool JoinBattlePredicate();

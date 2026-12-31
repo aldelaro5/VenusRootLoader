@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(typeof(MainManager.AnimIDs))]
 public sealed class AnimIdLeaf : Leaf
 {
     internal AnimIdLeaf(int gameId, string creatorId, string namedId) : base(gameId, creatorId, namedId) { }

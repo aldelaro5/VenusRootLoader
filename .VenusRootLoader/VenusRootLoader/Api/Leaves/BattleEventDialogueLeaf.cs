@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(null)]
 public sealed class BattleEventDialogueLeaf : Leaf
 {
     public delegate IEnumerator BattleEventDialogueHandler(BattleControl battle);

@@ -10,7 +10,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(withRegisterMethod: false)]
+[ExposeFromVenus(typeof(MainManager.Maps), withRegisterMethod: false)]
 public sealed class MapLeaf : Leaf
 {
     internal MapLeaf(int gameId, string creatorId, string namedId)

@@ -5,7 +5,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(typeof(int))]
+[ExposeFromVenus(null, orderAfter: typeof(int))]
 public sealed class RecordLeaf : Leaf, IHasEnemyPortraitSprite
 {
     public sealed class RecordLanguageData

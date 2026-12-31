@@ -4,7 +4,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(null)]
 public sealed class DialogueBleepLeaf : Leaf
 {
     internal DialogueBleepLeaf(int gameId, string creatorId, string namedId) : base(gameId, creatorId, namedId) { }

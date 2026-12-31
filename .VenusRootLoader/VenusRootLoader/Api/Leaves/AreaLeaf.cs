@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(typeof(MainManager.Areas))]
 public sealed class AreaLeaf : Leaf
 {
     public sealed class AreaLanguageData

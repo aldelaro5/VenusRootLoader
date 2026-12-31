@@ -4,7 +4,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(typeof(MainManager.Musics))]
 public sealed class MusicLeaf : Leaf
 {
     internal MusicLeaf(int gameId, string creatorId, string namedId) : base(gameId, creatorId, namedId)

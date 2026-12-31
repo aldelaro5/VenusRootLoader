@@ -4,7 +4,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(typeof(MainManager.Items), [nameof(MainManager.Items.None)])]
 public sealed class ItemLeaf : Leaf
 {
     public sealed class ItemUse

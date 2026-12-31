@@ -4,7 +4,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(typeof(MainManager.BadgeTypes))]
+[ExposeFromVenus(typeof(MainManager.BadgeTypes), orderAfter: typeof(MainManager.BadgeTypes))]
 public sealed class MedalLeaf : Leaf
 {
     public sealed class MedalEffect

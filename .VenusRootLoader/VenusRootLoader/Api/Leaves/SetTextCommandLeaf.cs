@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(typeof(MainManager.Commands))]
 public sealed class SetTextCommandLeaf : Leaf
 {
     public delegate IEnumerator SetTextCommandHandler(MainManager.SetTextCommandContext context);

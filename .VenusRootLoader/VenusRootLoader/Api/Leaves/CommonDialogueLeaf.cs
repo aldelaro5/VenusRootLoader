@@ -2,7 +2,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(null)]
 public sealed class CommonDialogueLeaf : DialogueLeaf
 {
     internal CommonDialogueLeaf(int gameId, string creatorId, string namedId) : base(gameId, creatorId, namedId) { }

@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 namespace VenusRootLoader.Api.Leaves;
 
 // TODO: Solve the LibraryShelf issue
-[ExposeFromVenus]
+[ExposeFromVenus(null)]
 public sealed class LoreBookLeaf : Leaf
 {
     public sealed class LoreBookLanguageData

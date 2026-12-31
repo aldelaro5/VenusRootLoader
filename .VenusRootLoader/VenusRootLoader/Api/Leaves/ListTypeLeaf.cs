@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 namespace VenusRootLoader.Api.Leaves;
 
 // TODO: Fix the inlist issue.
-[ExposeFromVenus]
+[ExposeFromVenus(null)]
 public sealed class ListTypeLeaf : Leaf
 {
     public delegate void ListTypeSetupHandler(MainManager.ShowItemListSetupContext context);

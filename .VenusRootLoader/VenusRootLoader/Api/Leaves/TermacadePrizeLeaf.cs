@@ -2,7 +2,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(null)]
 public sealed class TermacadePrizeLeaf : Leaf
 {
     public enum TermacadePrizeType

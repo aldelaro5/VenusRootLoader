@@ -5,7 +5,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(typeof(MainManager.BoardQuests))]
 public sealed class QuestLeaf : Leaf, IHasEnemyPortraitSprite
 {
     public sealed class QuestLanguageData

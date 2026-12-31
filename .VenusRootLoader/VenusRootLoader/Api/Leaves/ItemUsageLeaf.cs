@@ -2,7 +2,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus]
+[ExposeFromVenus(typeof(MainManager.ItemUsage))]
 public sealed class ItemUsageLeaf : Leaf
 {
     public delegate void ItemUsageHandler(MainManager.DoItemEffectContext context);

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Unity.AssetLoading;
@@ -27,7 +28,8 @@ internal sealed class CuttableGrassCollector : IBaseGameCollector
     {
         for (int i = 0; i < _amountCuttableGrass; i++)
         {
-            CuttableGrassLeaf leaf = _leavesRegistry.RegisterExisting(i, i.ToString());
+            CuttableGrass grass = (CuttableGrass)i;
+            CuttableGrassLeaf leaf = _leavesRegistry.RegisterExisting(i, grass.ToString());
             leaf.GrassSpriteWhenUncut =
                 new AssetLoaderFromResources<Sprite>(SpritesObjectsGrassResourcesPath, 0 + i * 3);
             leaf.BaseGrassSpriteWhenCut =

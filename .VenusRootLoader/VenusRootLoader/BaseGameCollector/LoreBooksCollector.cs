@@ -4,6 +4,7 @@ using MonoMod.Cil;
 using MonoMod.Utils;
 using System.Reflection;
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Extensions;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
@@ -51,7 +52,8 @@ internal sealed class LoreBooksCollector : IBaseGameCollector
         int loreBooksAmount = _loreTextsLanguageData.Values.First().Length;
         for (int i = 0; i < loreBooksAmount; i++)
         {
-            LoreBookLeaf loreBookLeaf = _loreBooksRegistry.RegisterExisting(i, i.ToString());
+            LoreBook loreBook = (LoreBook)i;
+            LoreBookLeaf loreBookLeaf = _loreBooksRegistry.RegisterExisting(i, loreBook.ToString());
             loreBookLeaf.LoreBookObtainedFlag = new(_flagsRegistry.GetByGameId(flags[i]));
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {

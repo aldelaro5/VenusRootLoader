@@ -1,9 +1,10 @@
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
 // TODO: Solve the LibraryShelf issue
-[ExposeFromVenus(null)]
+[ExposeFromVenus(typeof(LoreBook))]
 public sealed class LoreBookLeaf : Leaf
 {
     public sealed class LoreBookLanguageData

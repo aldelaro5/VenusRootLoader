@@ -17,11 +17,11 @@ internal sealed class DialogueBleepCollector : IBaseGameCollector
         .ToArray();
 
     private readonly ILogger<DialogueBleepCollector> _logger;
-    private readonly ILeavesRegistry<DialogueBleepLeaf> _dialogueBleepsRegistry;
+    private readonly ILeavesRegistry<DialogueBleepSoundLeaf> _dialogueBleepsRegistry;
 
     public DialogueBleepCollector(
         ILogger<DialogueBleepCollector> logger,
-        ILeavesRegistry<DialogueBleepLeaf> dialogueBleepsRegistry)
+        ILeavesRegistry<DialogueBleepSoundLeaf> dialogueBleepsRegistry)
     {
         _logger = logger;
         _dialogueBleepsRegistry = dialogueBleepsRegistry;
@@ -37,8 +37,8 @@ internal sealed class DialogueBleepCollector : IBaseGameCollector
             .ToList();
         for (int i = 0; i < dialogueBleeps.Count; i++)
         {
-            DialogueBleepLeaf dialogueBleepLeaf = _dialogueBleepsRegistry.RegisterExisting(i, i.ToString());
-            dialogueBleepLeaf.AudioClipLoader = new AssetLoaderFromResources<AudioClip>(
+            DialogueBleepSoundLeaf dialogueBleepSoundLeaf = _dialogueBleepsRegistry.RegisterExisting(i, i.ToString());
+            dialogueBleepSoundLeaf.AudioClipLoader = new AssetLoaderFromResources<AudioClip>(
                 $"{AudioSoundsDialogueResourcesPath}" +
                 $"/{dialogueBleeps[i]}");
         }

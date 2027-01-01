@@ -6,15 +6,15 @@ using VenusRootLoader.Utility;
 namespace VenusRootLoader.Patching.Resources.AudioClipPatchers;
 
 /// <summary>
-/// An <see cref="IAudioClipPatcher"/> that handles patching dialogue bleeps from the game using the <see cref="DialogueBleepLeaf"/> registry.
+/// An <see cref="IAudioClipPatcher"/> that handles patching dialogue bleeps from the game using the <see cref="DialogueBleepSoundLeaf"/> registry.
 /// </summary>
 internal sealed class SoundDialoguesAudioClipPatcher : IAudioClipPatcher
 {
-    private readonly ILeavesRegistry<DialogueBleepLeaf> _dialogueBleepsRegistry;
+    private readonly ILeavesRegistry<DialogueBleepSoundLeaf> _dialogueBleepsRegistry;
 
     public SoundDialoguesAudioClipPatcher(
         string[] subPaths,
-        ILeavesRegistry<DialogueBleepLeaf> dialogueBleepsRegistry)
+        ILeavesRegistry<DialogueBleepSoundLeaf> dialogueBleepsRegistry)
     {
         SubPaths = subPaths;
         _dialogueBleepsRegistry = dialogueBleepsRegistry;

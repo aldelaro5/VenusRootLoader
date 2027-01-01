@@ -11,9 +11,9 @@ namespace VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers.GlobalDat
 /// <inheritdoc/>
 internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
 {
-    private readonly ILeavesRegistry<DialogueBleepLeaf> _bleepsRegistry;
+    private readonly ILeavesRegistry<DialogueBleepSoundLeaf> _bleepsRegistry;
 
-    public AnimIdTextAssetParser(ILeavesRegistry<DialogueBleepLeaf> bleepsRegistry)
+    public AnimIdTextAssetParser(ILeavesRegistry<DialogueBleepSoundLeaf> bleepsRegistry)
     {
         _bleepsRegistry = bleepsRegistry;
     }
@@ -123,7 +123,7 @@ internal sealed class AnimIdTextAssetParser : ITextAssetParser<AnimIdLeaf>
         leaf.AnimationRenderingScheme.ShadowSize = float.Parse(fields[0], CultureInfo.InvariantCulture);
         leaf.AnimationRenderingScheme.StartingScale = ParseVector3(fields[1], fields[2], fields[3]);
         float bleepPitch = float.Parse(fields[4], CultureInfo.InvariantCulture);
-        Branch<DialogueBleepLeaf> dialogueBleep =
+        Branch<DialogueBleepSoundLeaf> dialogueBleep =
             new(_bleepsRegistry.GetByGameId(int.Parse(fields[5], CultureInfo.InvariantCulture)));
         leaf.DialogueBleep = new(dialogueBleep, bleepPitch);
         leaf.OriginalIsModel = bool.Parse(fields[6]);

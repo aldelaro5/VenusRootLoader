@@ -80,7 +80,7 @@ internal static class Startup
         services.AddAutoSequentialIdBasedLeavesRegistry<LanguageLeaf>();
         services.AddAutoSequentialIdBasedLeavesRegistry<ListTypeLeaf>(IdSequenceDirection.Increment, -3);
         services.AddAutoSequentialIdBasedLeavesRegistry<EventLeaf>();
-        services.AddAutoSequentialIdBasedLeavesRegistry<DialogueBleepLeaf>();
+        services.AddAutoSequentialIdBasedLeavesRegistry<DialogueBleepSoundLeaf>();
         services.AddEnumBasedLeavesRegistry<AnimIdLeaf, MainManager.AnimIDs>(-1);
         services.AddEnumBasedLeavesRegistry<ItemUsageLeaf, MainManager.ItemUsage>();
         services.AddEnumBasedLeavesRegistry<ItemLeaf, MainManager.Items>();
@@ -138,11 +138,11 @@ internal static class Startup
         services.AddSingleton<IAudioClipPatcher, SoundDialoguesAudioClipPatcher>(provider =>
             new(
                 [ResourcesPaths.AudioSoundsDialogueDirectory],
-                provider.GetRequiredService<ILeavesRegistry<DialogueBleepLeaf>>()));
+                provider.GetRequiredService<ILeavesRegistry<DialogueBleepSoundLeaf>>()));
         services.AddSingleton<IAudioClipArrayPatcher, SoundDialoguesAudioClipArrayPatcher>(provider =>
             new(
                 [ResourcesPaths.AudioSoundsDialogueDirectory],
-                provider.GetRequiredService<ILeavesRegistry<DialogueBleepLeaf>>()));
+                provider.GetRequiredService<ILeavesRegistry<DialogueBleepSoundLeaf>>()));
 
         services.AddSingleton<IAudioClipPatcher, MusicAudioClipPatcher>(provider =>
             new([ResourcesPaths.AudioMusicDirectory], provider.GetRequiredService<ILeavesRegistry<MusicLeaf>>()));

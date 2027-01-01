@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
@@ -30,7 +31,8 @@ internal sealed class SpyCardsTextsCollector : IBaseGameCollector
         int spyCardsTextsAmount = _spyCardsTextsLanguageData.Values.First().Length;
         for (int i = 0; i < spyCardsTextsAmount; i++)
         {
-            SpyCardsTextLeaf spyCardsTextLeaf = _spyCardsTextsRegistry.RegisterExisting(i, i.ToString());
+            SpyCardsText spyCardsText = (SpyCardsText)i;
+            SpyCardsTextLeaf spyCardsTextLeaf = _spyCardsTextsRegistry.RegisterExisting(i, spyCardsText.ToString());
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {
                 _spyCardsTextLocalizedTextAssetParser.FromTextAssetSerializedString(

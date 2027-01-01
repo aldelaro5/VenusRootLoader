@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Reflection;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 
@@ -39,9 +40,8 @@ internal sealed class ListTypesCollector : IBaseGameCollector
 
         foreach (int gameId in listTypeSetupHandlers.Keys.OrderBy(x => x))
         {
-            ListTypeLeaf listTypeLeaf = _listTypesRegistry.RegisterExisting(
-                gameId,
-                gameId.ToString(CultureInfo.InvariantCulture));
+            ListType listType = (ListType)gameId;
+            ListTypeLeaf listTypeLeaf = _listTypesRegistry.RegisterExisting(gameId, listType.ToString());
             if (listTypeSetupHandlers.TryGetValue(gameId, out MethodInfo methodSetup))
             {
                 listTypeLeaf.SetupHandler =

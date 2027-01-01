@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Unity.AssetLoading;
@@ -37,7 +38,9 @@ internal sealed class DialogueBleepCollector : IBaseGameCollector
             .ToList();
         for (int i = 0; i < dialogueBleeps.Count; i++)
         {
-            DialogueBleepSoundLeaf dialogueBleepSoundLeaf = _dialogueBleepsRegistry.RegisterExisting(i, i.ToString());
+            DialogueBleepSound bleepSound = (DialogueBleepSound)i;
+            DialogueBleepSoundLeaf dialogueBleepSoundLeaf =
+                _dialogueBleepsRegistry.RegisterExisting(i, bleepSound.ToString());
             dialogueBleepSoundLeaf.AudioClipLoader = new AssetLoaderFromResources<AudioClip>(
                 $"{AudioSoundsDialogueResourcesPath}" +
                 $"/{dialogueBleeps[i]}");

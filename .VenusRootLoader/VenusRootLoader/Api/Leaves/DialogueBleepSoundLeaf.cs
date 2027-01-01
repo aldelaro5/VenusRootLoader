@@ -1,10 +1,11 @@
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Unity;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(null)]
+[ExposeFromVenus(typeof(DialogueBleepSound))]
 public sealed class DialogueBleepSoundLeaf : Leaf
 {
     internal DialogueBleepSoundLeaf(int gameId, string creatorId, string namedId) : base(gameId, creatorId, namedId) { }

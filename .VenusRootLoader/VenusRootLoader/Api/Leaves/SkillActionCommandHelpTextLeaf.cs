@@ -1,8 +1,9 @@
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(null)]
+[ExposeFromVenus(typeof(SkillActionCommandHelpText))]
 public sealed class SkillActionCommandHelpTextLeaf : Leaf
 {
     internal SkillActionCommandHelpTextLeaf(int gameId, string creatorId, string namedId)

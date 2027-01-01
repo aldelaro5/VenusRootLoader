@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
@@ -32,8 +33,9 @@ internal sealed class SkillActionCommandHelpTextsCollector : IBaseGameCollector
         int actionCommandHelpTextsAmount = _actionCommandHelpTextsLanguageData.Values.First().Length;
         for (int i = 0; i < actionCommandHelpTextsAmount; i++)
         {
+            SkillActionCommandHelpText helpText = (SkillActionCommandHelpText)i;
             SkillActionCommandHelpTextLeaf skillActionCommandHelpTextLeaf =
-                _actionCommandHelpTextsRegistry.RegisterExisting(i, i.ToString());
+                _actionCommandHelpTextsRegistry.RegisterExisting(i, helpText.ToString());
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {
                 _actionCommandHelpTextLocalizedTextAssetParser.FromTextAssetSerializedString(

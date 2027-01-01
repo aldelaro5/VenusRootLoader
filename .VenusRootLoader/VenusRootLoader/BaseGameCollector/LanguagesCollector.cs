@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 
@@ -7,17 +8,6 @@ namespace VenusRootLoader.BaseGameCollector;
 internal sealed class LanguagesCollector : IBaseGameCollector
 {
     private static readonly List<string> LanguagesDisplayNames = MainManager.languagenames.ToList();
-
-    private static readonly Dictionary<int, string> LanguagesNamedIds = new()
-    {
-        [0] = "en-US",
-        [1] = "es-419",
-        [2] = "pt-BR",
-        [3] = "ja-JP",
-        [4] = "de-DE",
-        [5] = "ko-KR",
-        [6] = "ru-RU"
-    };
 
     private readonly ILogger<LanguagesCollector> _logger;
     private readonly ILeavesRegistry<LanguageLeaf> _leavesRegistry;
@@ -32,9 +22,8 @@ internal sealed class LanguagesCollector : IBaseGameCollector
     {
         for (int i = 0; i < LanguagesDisplayNames.Count; i++)
         {
-            _leavesRegistry.RegisterExisting(
-                i,
-                LanguagesNamedIds.TryGetValue(i, out string? languageName) ? languageName : i.ToString());
+            Language language = (Language)i;
+            _leavesRegistry.RegisterExisting(i, language.ToString());
         }
 
         RootCollector.LogCollectedAmount(_logger, _leavesRegistry, LanguagesDisplayNames.Count);

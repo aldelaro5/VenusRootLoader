@@ -3,6 +3,7 @@ using Mono.Cecil;
 using MonoMod.Cil;
 using MonoMod.Utils;
 using System.Reflection;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Utility;
@@ -11,8 +12,6 @@ namespace VenusRootLoader.BaseGameCollector;
 
 internal sealed class MedalShopsCollector : IBaseGameCollector
 {
-    private readonly string[] _baseGameMedalShopNamedIds = ["Merab", "Shades"];
-
     private readonly ILogger<MedalShopsCollector> _logger;
     private readonly ILeavesRegistry<MedalShopLeaf> _medalShopsRegistry;
     private readonly ILeavesRegistry<FlagLeaf> _flagsRegistry;
@@ -41,8 +40,8 @@ internal sealed class MedalShopsCollector : IBaseGameCollector
 
         for (int i = 0; i < medalShopsAmount; i++)
         {
-            MedalShopLeaf medalShopLeaf =
-                _medalShopsRegistry.RegisterExisting(i, _baseGameMedalShopNamedIds[i]);
+            MedalShop medalShop = (MedalShop)i;
+            MedalShopLeaf medalShopLeaf = _medalShopsRegistry.RegisterExisting(i, medalShop.ToString());
             medalShopLeaf.StartingMedalsStock.AddRange(medalShopsStartingStock[i]);
             medalShopLeaf.BoughtAllStockFlag = medalShopsBoughtAllStockFlags[i];
         }

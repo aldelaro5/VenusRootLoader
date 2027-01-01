@@ -1,8 +1,9 @@
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(null)]
+[ExposeFromVenus(typeof(MedalShop))]
 public sealed class MedalShopLeaf : Leaf
 {
     internal MedalShopLeaf(int gameId, string creatorId, string namedId) : base(gameId, creatorId, namedId)

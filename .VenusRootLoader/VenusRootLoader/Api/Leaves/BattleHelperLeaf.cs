@@ -1,9 +1,10 @@
 using System.Collections;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(typeof(MainManager.AnimIDs), leafKeyType: typeof(AnimIdLeaf))]
+[ExposeFromVenus(typeof(BattleHelper), leafKeyType: typeof(AnimIdLeaf))]
 public sealed class BattleHelperLeaf : Leaf
 {
     public delegate bool JoinBattlePredicate();

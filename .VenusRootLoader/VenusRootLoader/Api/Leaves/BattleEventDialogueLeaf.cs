@@ -1,9 +1,10 @@
 using System.Collections;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(null)]
+[ExposeFromVenus(typeof(BattleEventDialogue))]
 public sealed class BattleEventDialogueLeaf : Leaf
 {
     public delegate IEnumerator BattleEventDialogueHandler(BattleControl battle);

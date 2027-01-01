@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Reflection;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 
@@ -28,9 +29,10 @@ internal sealed class BattleEventDialoguesCollector : IBaseGameCollector
 
         foreach (int gameId in eventDialogueHandlers.Keys.OrderBy(x => x))
         {
+            BattleEventDialogue eventDialogue = (BattleEventDialogue)gameId;
             BattleEventDialogueLeaf listTypeLeaf = _battleEventDialoguesRegistry.RegisterExisting(
                 gameId,
-                gameId.ToString(CultureInfo.InvariantCulture));
+                eventDialogue.ToString());
             if (eventDialogueHandlers.TryGetValue(gameId, out MethodInfo method))
             {
                 listTypeLeaf.Handler =

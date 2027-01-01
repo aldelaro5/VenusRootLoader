@@ -2,6 +2,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
+// TODO: Explore labeling these.
 [ExposeFromVenus(null)]
 public sealed class CommonDialogueLeaf : DialogueLeaf
 {

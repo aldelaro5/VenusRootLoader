@@ -2,6 +2,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
+// TODO: Explore labeling these, consider moving RecipeLeaf to an ILeafList.
 [ExposeFromVenus(null)]
 public sealed class RecipeLibraryEntryLeaf : Leaf
 {

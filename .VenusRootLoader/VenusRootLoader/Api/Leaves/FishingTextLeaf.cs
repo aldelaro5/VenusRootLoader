@@ -2,6 +2,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
+// TODO: Explore labeling these, be wary of the fact the worm names are on there.
 [ExposeFromVenus(null)]
 public sealed class FishingTextLeaf : Leaf
 {

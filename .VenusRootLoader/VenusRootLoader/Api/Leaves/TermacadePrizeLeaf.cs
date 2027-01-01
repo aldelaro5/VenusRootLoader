@@ -2,6 +2,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
+// TODO: Explore labeling these, consider moving this to an ILeafList.
 [ExposeFromVenus(null)]
 public sealed class TermacadePrizeLeaf : Leaf
 {

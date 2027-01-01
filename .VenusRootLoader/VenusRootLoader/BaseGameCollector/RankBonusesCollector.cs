@@ -1,6 +1,7 @@
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.Logging;
 using VenusRootLoader.Api;
+using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Api.Leaves.RankBonuses;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Utility;

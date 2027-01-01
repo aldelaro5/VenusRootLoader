@@ -1,4 +1,4 @@
-namespace VenusRootLoader.Api.Leaves.RankBonuses;
+namespace VenusRootLoader.Api.Leaves;
 
 public closed class RankBonusLeaf : Leaf
 {

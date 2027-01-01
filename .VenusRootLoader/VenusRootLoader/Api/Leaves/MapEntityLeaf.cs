@@ -1,8 +1,9 @@
 using CommunityToolkit.Diagnostics;
 using UnityEngine;
+using VenusRootLoader.Api.Leaves.MapEntities;
 using VenusRootLoader.LeavesInternals;
 
-namespace VenusRootLoader.Api.Leaves.MapEntities;
+namespace VenusRootLoader.Api.Leaves;
 
 public closed class MapEntityLeaf : Leaf
 {

@@ -4,6 +4,7 @@ using Mono.Cecil;
 using MonoMod.Cil;
 using MonoMod.Utils;
 using System.Reflection;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Utility;
@@ -72,7 +73,8 @@ internal sealed class PrizeMedalsCollector : IBaseGameCollector
 
         for (int i = 0; i < prizeIds.Length; i++)
         {
-            PrizeMedalLeaf prizeMedalLeaf = _prizeMedalsRegistry.RegisterExisting(i, i.ToString());
+            PrizeMedal prizeMedal = (PrizeMedal)i;
+            PrizeMedalLeaf prizeMedalLeaf = _prizeMedalsRegistry.RegisterExisting(i, prizeMedal.ToString());
             prizeMedalLeaf.Medal = _medalsRegistry.GetByGameId(prizeIds[i]);
             prizeMedalLeaf.Flagvar = _flagvarsRegistry.GetByGameId(prizeFlags[i]);
             prizeMedalLeaf.DisplayedEnemyGameId = prizeEnemyIds[i];

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using MonoMod.Cil;
 using MonoMod.Utils;
 using System.Reflection;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
 using VenusRootLoader.Utility;
@@ -61,7 +62,11 @@ internal sealed class GlobalFlagsCollector : IBaseGameCollector
         RootCollector.LogCollectedAmount(_logger, _flagvarsRegistry, flagvarsAmount);
 
         for (int i = 0; i < flagstringsAmount; i++)
-            _flagstringsRegistry.RegisterExisting(i, i.ToString());
+        {
+            Flagstring flagstring = (Flagstring)i;
+            _flagstringsRegistry.RegisterExisting(i, flagstring.ToString());
+        }
+
         RootCollector.LogCollectedAmount(_logger, _flagstringsRegistry, flagstringsAmount);
     }
 }

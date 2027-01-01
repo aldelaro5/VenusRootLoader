@@ -1,11 +1,12 @@
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Unity;
 using VenusRootLoader.LeavesInternals;
 using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(null, orderAfter: typeof(int))]
+[ExposeFromVenus(typeof(Discovery), orderAfter: typeof(Discovery))]
 public sealed class DiscoveryLeaf : Leaf, IHasEnemyPortraitSprite
 {
     public sealed class DiscoveryLanguageData

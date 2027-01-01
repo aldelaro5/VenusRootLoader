@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.LeavesInternals;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
@@ -44,7 +45,8 @@ internal sealed class DiscoveriesCollector : IBaseGameCollector
             .Length;
         for (int i = 0; i < discoveriesAmount; i++)
         {
-            DiscoveryLeaf discoveryLeaf = _orderedRegistry.RegisterExistingWithOrdering(i, i.ToString());
+            Discovery discovery = (Discovery)i;
+            DiscoveryLeaf discoveryLeaf = _orderedRegistry.RegisterExistingWithOrdering(i, discovery.ToString());
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {
                 discoveryLeaf.LocalizedData[_languageRegistry.GetByGameId(j)] = new();

@@ -4,6 +4,7 @@ using MonoMod.Cil;
 using MonoMod.Utils;
 using System.Reflection;
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Extensions;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
@@ -44,8 +45,9 @@ internal sealed class MedalFortuneTellerHintCollector : IBaseGameCollector
         int medalFortuneTellerHintsAmount = _medalFortuneTellerHintsLanguageData.Values.First().Length;
         for (int i = 0; i < medalFortuneTellerHintsAmount; i++)
         {
+            MedalFortuneTellerHint hint = (MedalFortuneTellerHint)i;
             MedalFortuneTellerHintLeaf medalFortuneTellerHintLeaf =
-                _medalFortuneTellerHintsRegistry.RegisterExisting(i, i.ToString());
+                _medalFortuneTellerHintsRegistry.RegisterExisting(i, hint.ToString());
             medalFortuneTellerHintLeaf.MedalObtainedFlag = _flagsRegistry.GetByGameId(flags[i]);
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {

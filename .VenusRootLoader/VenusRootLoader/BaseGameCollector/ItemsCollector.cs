@@ -26,7 +26,7 @@ internal sealed class ItemsCollector : IBaseGameCollector
         RootCollector.ReadLocalizedTestAssetLines(ResourcesPaths.DataLocalizedItemsPathSuffix);
 
     private readonly string[] _itemNamedIds = Enum.GetNames(typeof(MainManager.Items))
-        .TakeWhile(v => v != nameof(MainManager.Items.None))
+        .Where(v => v != nameof(MainManager.Items.None))
         .ToArray();
 
     private readonly ILogger<ItemsCollector> _logger;

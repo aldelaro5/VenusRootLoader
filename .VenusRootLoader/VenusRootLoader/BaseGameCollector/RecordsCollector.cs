@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using System.Reflection;
 using UnityEngine;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.LeavesInternals;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
@@ -50,7 +51,8 @@ internal sealed class RecordsCollector : IBaseGameCollector
             .Length;
         for (int i = 0; i < recordsAmount; i++)
         {
-            RecordLeaf recordLeaf = _orderedRegistry.RegisterExistingWithOrdering(i, i.ToString());
+            Record record = (Record)i;
+            RecordLeaf recordLeaf = _orderedRegistry.RegisterExistingWithOrdering(i, record.ToString());
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {
                 recordLeaf.LocalizedData[_languageRegistry.GetByGameId(j)] = new();

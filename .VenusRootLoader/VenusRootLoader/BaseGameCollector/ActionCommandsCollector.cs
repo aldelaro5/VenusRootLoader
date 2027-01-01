@@ -2,12 +2,15 @@ using Microsoft.Extensions.Logging;
 using System.Reflection;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Registry;
+using VenusRootLoader.Utility;
 
 namespace VenusRootLoader.BaseGameCollector;
 
 internal sealed class ActionCommandsCollector : IBaseGameCollector
 {
-    private readonly string[] _actionCommandNamedIds = Enum.GetNames(typeof(BattleControl.ActionCommands)).ToArray();
+    private readonly string[] _actionCommandNamedIds = Enum.GetNames(typeof(BattleControl.ActionCommands))
+        .Where(x => x != nameof(BattleControl.ActionCommands.None))
+        .ToArray();
 
     private readonly ILogger<ActionCommandsCollector> _logger;
     private readonly ILeavesRegistry<ActionCommandLeaf> _actionCommandsRegistry;
@@ -34,13 +37,14 @@ internal sealed class ActionCommandsCollector : IBaseGameCollector
         for (int i = 0; i < _actionCommandNamedIds.Length; i++)
         {
             string namedId = _actionCommandNamedIds[i];
+            ActionCommandLeaf actionCommandLeaf = _actionCommandsRegistry.RegisterExisting(i, namedId);
             if (!actionCommandsSetupHandlers.TryGetValue(namedId, out MethodInfo methodSetup)
                 || !actionCommandsExecutionHandlers.TryGetValue(namedId, out MethodInfo methodExecution))
             {
+                actionCommandLeaf.SetupHandler = (_, _) => { };
+                actionCommandLeaf.ExecutionHandler = (_, _) => EnumeratorUtils.EmptyEnumerator;
                 continue;
             }
-
-            ActionCommandLeaf actionCommandLeaf = _actionCommandsRegistry.RegisterExisting(i, namedId);
 
             actionCommandLeaf.SetupHandler =
                 RootCollector.CreateOpenDelegateFromMethod<ActionCommandLeaf.ActionCommandSetupHandler>(methodSetup);

@@ -3,7 +3,7 @@ using VenusRootLoader.SourceGenerators;
 
 namespace VenusRootLoader.Api.Leaves;
 
-[ExposeFromVenus(typeof(BattleControl.ActionCommands))]
+[ExposeFromVenus(typeof(BattleControl.ActionCommands), [nameof(BattleControl.ActionCommands.None)])]
 public sealed class ActionCommandLeaf : Leaf
 {
     public delegate void ActionCommandSetupHandler(

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using MonoMod.Cil;
 using MonoMod.Utils;
 using System.Reflection;
+using VenusRootLoader.Api.BaseGameLeaves;
 using VenusRootLoader.Api.Leaves;
 using VenusRootLoader.Patching.Resources.TextAssetPatchers.Parsers;
 using VenusRootLoader.Registry;
@@ -34,7 +35,8 @@ internal sealed class CrystalBerriesCollector : IBaseGameCollector
         int crystalBerriesAmount = CollectCrystalBerriesAmount();
         for (int i = 0; i < crystalBerriesAmount; i++)
         {
-            CrystalBerryLeaf crystalBerryLeaf = _crystalBerriesRegistry.RegisterExisting(i, i.ToString());
+            CrystalBerry crystalBerry = (CrystalBerry)i;
+            CrystalBerryLeaf crystalBerryLeaf = _crystalBerriesRegistry.RegisterExisting(i, crystalBerry.ToString());
             for (int j = 0; j < RootCollector.LanguageDisplayNames.Length; j++)
             {
                 _crystalBerryLanguageDataSerializer.FromTextAssetSerializedString(

@@ -25,7 +25,7 @@ public enum Flagvar
     PrizeMedalSpeedUpSpuder = 13,
     AmountCrystalBerries = 14,
     AmountLoreBooksOnLibraryShelf = 15,
-    AmountTimesPaidDianaToOpenAntMinesTunnel = 16,
+    AmountTimesPaidFatMinerAntToOpenAntMinesTunnel = 16,
     PrizeMedalWeakStomachNoEnemy = 17,
     PrizeMedalSpikeBodVenusBoss = 18,
     PrizeMedalDepower1Zasp = 19,

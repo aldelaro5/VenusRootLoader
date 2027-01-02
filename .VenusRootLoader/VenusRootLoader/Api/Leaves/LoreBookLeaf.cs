@@ -4,6 +4,7 @@ using VenusRootLoader.SourceGenerators;
 namespace VenusRootLoader.Api.Leaves;
 
 // TODO: Solve the LibraryShelf issue
+// TODO: Should this have ordering data if the ordering tells how many lore books total are required to unlock a given book?
 [ExposeFromVenus(typeof(LoreBook))]
 public sealed class LoreBookLeaf : Leaf
 {

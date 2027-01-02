@@ -58,7 +58,11 @@ internal sealed class GlobalFlagsCollector : IBaseGameCollector
         RootCollector.LogCollectedAmount(_logger, _flagsRegistry, flagsAmount);
 
         for (int i = 0; i < flagvarsAmount; i++)
-            _flagvarsRegistry.RegisterExisting(i, i.ToString());
+        {
+            Flagvar flagvar = (Flagvar)i;
+            _flagvarsRegistry.RegisterExisting(i, flagvar.ToString());
+        }
+
         RootCollector.LogCollectedAmount(_logger, _flagvarsRegistry, flagvarsAmount);
 
         for (int i = 0; i < flagstringsAmount; i++)
